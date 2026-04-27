@@ -293,16 +293,7 @@ class SlateRegressionModel(BaseEstimator):
             Estimated Q functions for new data by the regression model.
 
         """
-        self.fit(
-            context=context,
-            action=action,
-            reward=reward,
-            pscore_cascade=pscore_cascade,
-            evaluation_policy_pscore_cascade=evaluation_policy_pscore_cascade,
-            evaluation_policy_action_dist=evaluation_policy_action_dist,
-        )
-        # (n_rounds_test, len_list, n_unique_action, )
-        return self.predict(context=context, action=action)
+        pass
 
     def _preprocess_for_reg_model(
         self,

@@ -161,36 +161,7 @@ class MarginalizedInverseProbabilityWeighting(BaseOffPolicyEstimator):
             Estimated rewards for each observation.
 
         """
-        n = reward.shape[0]
-        if p_e_a is not None:
-            p_e_pi_b = np.ones(n)
-            p_e_pi_e = np.ones(n)
-            for d in np.arange(p_e_a.shape[-1]):
-                p_e_pi_b_d = pi_b[np.arange(n), :, position] @ p_e_a[:, :, d]
-                p_e_pi_b *= p_e_pi_b_d[np.arange(n), action_embed[:, d]]
-                p_e_pi_e_d = action_dist[np.arange(n), :, position] @ p_e_a[:, :, d]
-                p_e_pi_e *= p_e_pi_e_d[np.arange(n), action_embed[:, d]]
-            w_x_e = p_e_pi_e / p_e_pi_b
-            self.max_w_x_e = w_x_e.max()
-
-        else:
-            w_x_e = self._estimate_w_x_e(
-                context=context,
-                action=action,
-                action_embed=action_embed,
-                pi_e=action_dist[np.arange(n), :, position],
-                pi_b=pi_b[np.arange(n), :, position],
-            )
-            self.max_w_x_e = w_x_e.max()
-
-        if with_dev:
-            r_hat = reward * w_x_e
-            cnf = np.sqrt(np.var(r_hat) / (n - 1))
-            cnf *= stats.t.ppf(1.0 - (self.delta / 2), n - 1)
-
-            return r_hat.mean(), cnf
-
-        return reward * w_x_e
+        pass
 
     def _estimate_w_x_e(
         self,
@@ -201,20 +172,7 @@ class MarginalizedInverseProbabilityWeighting(BaseOffPolicyEstimator):
         pi_e: np.ndarray,
     ) -> np.ndarray:
         """Estimate the marginal importance weights."""
-        n = action.shape[0]
-        w_x_a = pi_e / pi_b
-        w_x_a = np.where(w_x_a < np.inf, w_x_a, 0)
-        c = OneHotEncoder(
-            sparse=False,
-            drop="first",
-        ).fit_transform(action_embed)
-        x_e = np.c_[context, c]
-        pi_a_x_e = np.zeros((n, self.n_actions))
-        self.pi_a_x_e_estimator.fit(x_e, action)
-        pi_a_x_e[:, np.unique(action)] = self.pi_a_x_e_estimator.predict_proba(x_e)
-        w_x_e = (w_x_a * pi_a_x_e).sum(1)
-
-        return w_x_e
+        pass
 
     def estimate_policy_value(
         self,
@@ -270,63 +228,7 @@ class MarginalizedInverseProbabilityWeighting(BaseOffPolicyEstimator):
             Estimated policy value of the evaluation policy.
 
         """
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(array=action_embed, name="action_embed", expected_dim=2)
-        check_array(array=pi_b, name="pi_b", expected_dim=3)
-        check_array(array=action_dist, name="action_dist", expected_dim=3)
-        check_ope_inputs(
-            action_dist=pi_b,
-            position=position,
-            action=action,
-            reward=reward,
-        )
-        check_ope_inputs(
-            action_dist=action_dist,
-            position=position,
-            action=action,
-            reward=reward,
-        )
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-        if p_e_a is not None:
-            check_array(array=p_e_a, name="p_e_a", expected_dim=3)
-        else:
-            check_array(array=context, name="context", expected_dim=2)
-
-        if action_embed.shape[1] > 1 and self.embedding_selection_method is not None:
-            if self.embedding_selection_method == "exact":
-                return self._estimate_with_exact_pruning(
-                    context=context,
-                    reward=reward,
-                    action=action,
-                    action_embed=action_embed,
-                    position=position,
-                    pi_b=pi_b,
-                    action_dist=action_dist,
-                    p_e_a=p_e_a,
-                )
-            elif self.embedding_selection_method == "greedy":
-                return self._estimate_with_greedy_pruning(
-                    context=context,
-                    reward=reward,
-                    action=action,
-                    action_embed=action_embed,
-                    position=position,
-                    pi_b=pi_b,
-                    action_dist=action_dist,
-                    p_e_a=p_e_a,
-                )
-        else:
-            return self._estimate_round_rewards(
-                context=context,
-                reward=reward,
-                action=action,
-                action_embed=action_embed,
-                position=position,
-                pi_b=pi_b,
-                action_dist=action_dist,
-                p_e_a=p_e_a,
-            ).mean()
+        pass
 
     def _estimate_with_exact_pruning(
         self,
@@ -340,52 +242,7 @@ class MarginalizedInverseProbabilityWeighting(BaseOffPolicyEstimator):
         p_e_a: Optional[np.ndarray] = None,
     ) -> float:
         """Apply an exact version of data-drive action embedding selection."""
-        n_emb_dim = action_embed.shape[1]
-        theta_list, cnf_list = [], []
-        feat_list, C = np.arange(n_emb_dim), np.sqrt(6) - 1
-        for i in np.arange(n_emb_dim, self.min_emb_dim - 1, -1):
-            comb_list = list(itertools.combinations(feat_list, i))
-            theta_list_, cnf_list_ = [], []
-            for comb in comb_list:
-                if p_e_a is None:
-                    theta, cnf = self._estimate_round_rewards(
-                        context=context,
-                        reward=reward,
-                        action=action,
-                        action_embed=action_embed[:, comb],
-                        pi_b=pi_b,
-                        action_dist=action_dist,
-                        position=position,
-                        with_dev=True,
-                    )
-                else:
-                    theta, cnf = self._estimate_round_rewards(
-                        context=context,
-                        reward=reward,
-                        action=action,
-                        action_embed=action_embed[:, comb],
-                        pi_b=pi_b,
-                        action_dist=action_dist,
-                        position=position,
-                        p_e_a=p_e_a[:, :, comb],
-                        with_dev=True,
-                    )
-                if len(theta_list) > 0:
-                    theta_list_.append(theta), cnf_list_.append(cnf)
-                else:
-                    theta_list.append(theta), cnf_list.append(cnf)
-                    continue
-
-            idx_list = np.argsort(cnf_list_)[::-1]
-            for idx in idx_list:
-                theta_i, cnf_i = theta_list_[idx], cnf_list_[idx]
-                theta_j, cnf_j = np.array(theta_list), np.array(cnf_list)
-                if (np.abs(theta_j - theta_i) <= cnf_i + C * cnf_j).all():
-                    theta_list.append(theta_i), cnf_list.append(cnf_i)
-                else:
-                    return theta_j[-1]
-
-        return theta_j[-1]
+        pass
 
     def _estimate_with_greedy_pruning(
         self,
@@ -399,81 +256,7 @@ class MarginalizedInverseProbabilityWeighting(BaseOffPolicyEstimator):
         p_e_a: Optional[np.ndarray] = None,
     ) -> float:
         """Apply a greedy version of data-drive action embedding selection."""
-        n_emb_dim = action_embed.shape[1]
-        theta_list, cnf_list = [], []
-        current_feat, C = np.arange(n_emb_dim), np.sqrt(6) - 1
-
-        # init
-        if p_e_a is None:
-            theta, cnf = self._estimate_round_rewards(
-                context=context,
-                reward=reward,
-                action=action,
-                action_embed=action_embed[:, current_feat],
-                pi_b=pi_b,
-                action_dist=action_dist,
-                position=position,
-                with_dev=True,
-            )
-        else:
-            theta, cnf = self._estimate_round_rewards(
-                context=context,
-                reward=reward,
-                action=action,
-                action_embed=action_embed[:, current_feat],
-                pi_b=pi_b,
-                action_dist=action_dist,
-                position=position,
-                p_e_a=p_e_a[:, :, current_feat],
-                with_dev=True,
-            )
-        theta_list.append(theta), cnf_list.append(cnf)
-
-        # iterate
-        while current_feat.shape[0] > self.min_emb_dim:
-            theta_list_, cnf_list_, d_list_ = [], [], []
-            for d in current_feat:
-                idx_without_d = np.where(current_feat != d, True, False)
-                candidate_feat = current_feat[idx_without_d]
-                if p_e_a is None:
-                    theta, cnf = self._estimate_round_rewards(
-                        context=context,
-                        reward=reward,
-                        action=action,
-                        action_embed=action_embed[:, candidate_feat],
-                        pi_b=pi_b,
-                        action_dist=action_dist,
-                        position=position,
-                        with_dev=True,
-                    )
-                else:
-                    theta, cnf = self._estimate_round_rewards(
-                        context=context,
-                        reward=reward,
-                        action=action,
-                        action_embed=action_embed[:, candidate_feat],
-                        pi_b=pi_b,
-                        action_dist=action_dist,
-                        position=position,
-                        p_e_a=p_e_a[:, :, candidate_feat],
-                        with_dev=True,
-                    )
-                d_list_.append(d)
-                theta_list_.append(theta), cnf_list_.append(cnf)
-
-            idx_list = np.argsort(cnf_list_)[::-1]
-            for idx in idx_list:
-                excluded_dim = d_list_[idx]
-                theta_i, cnf_i = theta_list_[idx], cnf_list_[idx]
-                theta_j, cnf_j = np.array(theta_list), np.array(cnf_list)
-                if (np.abs(theta_j - theta_i) <= cnf_i + C * cnf_j).all():
-                    theta_list.append(theta_i), cnf_list.append(cnf_i)
-                else:
-                    return theta_j[-1]
-            idx_without_d = np.where(current_feat != excluded_dim, True, False)
-            current_feat = current_feat[idx_without_d]
-
-        return theta_j[-1]
+        pass
 
     def estimate_interval(
         self,
@@ -541,45 +324,7 @@ class MarginalizedInverseProbabilityWeighting(BaseOffPolicyEstimator):
             Dictionary storing the estimated mean and upper-lower confidence bounds.
 
         """
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(array=action_embed, name="action_embed", expected_dim=2)
-        check_array(array=pi_b, name="pi_b", expected_dim=3)
-        check_array(array=action_dist, name="action_dist", expected_dim=3)
-        check_ope_inputs(
-            action_dist=pi_b,
-            position=position,
-            action=action,
-            reward=reward,
-        )
-        check_ope_inputs(
-            action_dist=action_dist,
-            position=position,
-            action=action,
-            reward=reward,
-        )
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-        if p_e_a is not None:
-            check_array(array=p_e_a, name="p_e_a", expected_dim=3)
-        else:
-            check_array(array=context, name="context", expected_dim=2)
-
-        estimated_round_rewards = self._estimate_round_rewards(
-            context=context,
-            reward=reward,
-            action=action,
-            action_embed=action_embed,
-            position=position,
-            pi_b=pi_b,
-            action_dist=action_dist,
-            p_e_a=p_e_a,
-        )
-        return estimate_confidence_interval_by_bootstrap(
-            samples=estimated_round_rewards,
-            alpha=alpha,
-            n_bootstrap_samples=n_bootstrap_samples,
-            random_state=random_state,
-        )
+        pass
 
 
 @dataclass
@@ -686,33 +431,4 @@ class SelfNormalizedMarginalizedInverseProbabilityWeighting(
             Estimated rewards for each observation.
 
         """
-        n = reward.shape[0]
-        if p_e_a is not None:
-            p_e_pi_b = np.ones(n)
-            p_e_pi_e = np.ones(n)
-            for d in np.arange(p_e_a.shape[-1]):
-                p_e_pi_b_d = pi_b[np.arange(n), :, position] @ p_e_a[:, :, d]
-                p_e_pi_b *= p_e_pi_b_d[np.arange(n), action_embed[:, d]]
-                p_e_pi_e_d = action_dist[np.arange(n), :, position] @ p_e_a[:, :, d]
-                p_e_pi_e *= p_e_pi_e_d[np.arange(n), action_embed[:, d]]
-            w_x_e = p_e_pi_e / p_e_pi_b
-            self.max_w_x_e = w_x_e.max()
-
-        else:
-            w_x_e = self._estimate_w_x_e(
-                context=context,
-                action=action,
-                action_embed=action_embed,
-                pi_e=action_dist[np.arange(n), :, position],
-                pi_b=pi_b[np.arange(n), :, position],
-            )
-            self.max_w_x_e = w_x_e.max()
-
-        if with_dev:
-            r_hat = reward * w_x_e
-            cnf = np.sqrt(np.var(r_hat) / (n - 1))
-            cnf *= stats.t.ppf(1.0 - (self.delta / 2), n - 1)
-
-            return r_hat.mean(), cnf
-
-        return reward * w_x_e / w_x_e.mean()
+        pass

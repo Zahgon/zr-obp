@@ -138,14 +138,7 @@ class MultiLoggersNaiveInverseProbabilityWeighting(BaseMultiLoggersOffPolicyEsti
             Estimated rewards for each observation.
 
         """
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-
-        iw = action_dist[np.arange(action.shape[0]), action, position] / pscore
-        # weight clipping
-        if isinstance(iw, np.ndarray):
-            iw = np.minimum(iw, self.lambda_)
-        return reward * iw
+        pass
 
     def estimate_policy_value(
         self,
@@ -189,32 +182,7 @@ class MultiLoggersNaiveInverseProbabilityWeighting(BaseMultiLoggersOffPolicyEsti
             Estimated policy value of evaluation policy.
 
         """
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(array=action, name="action", expected_dim=1)
-        if self.use_estimated_pscore:
-            check_array(array=estimated_pscore, name="estimated_pscore", expected_dim=1)
-            pscore_ = estimated_pscore
-        else:
-            check_array(array=pscore, name="pscore", expected_dim=1)
-            pscore_ = pscore
-
-        check_multi_loggers_ope_inputs(
-            action_dist=action_dist,
-            position=position,
-            action=action,
-            reward=reward,
-            pscore=pscore_,
-        )
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-
-        return self._estimate_round_rewards(
-            reward=reward,
-            action=action,
-            position=position,
-            pscore=pscore_,
-            action_dist=action_dist,
-        ).mean()
+        pass
 
     def estimate_interval(
         self,
@@ -270,38 +238,7 @@ class MultiLoggersNaiveInverseProbabilityWeighting(BaseMultiLoggersOffPolicyEsti
             Dictionary storing the estimated mean and upper-lower confidence bounds.
 
         """
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(array=action, name="action", expected_dim=1)
-        if self.use_estimated_pscore:
-            check_array(array=estimated_pscore, name="estimated_pscore", expected_dim=1)
-            pscore_ = estimated_pscore
-        else:
-            check_array(array=pscore, name="pscore", expected_dim=1)
-            pscore_ = pscore
-
-        check_multi_loggers_ope_inputs(
-            action_dist=action_dist,
-            position=position,
-            action=action,
-            reward=reward,
-            pscore=pscore_,
-        )
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-
-        estimated_round_rewards = self._estimate_round_rewards(
-            reward=reward,
-            action=action,
-            position=position,
-            pscore=pscore_,
-            action_dist=action_dist,
-        )
-        return estimate_confidence_interval_by_bootstrap(
-            samples=estimated_round_rewards,
-            alpha=alpha,
-            n_bootstrap_samples=n_bootstrap_samples,
-            random_state=random_state,
-        )
+        pass
 
 
 @dataclass
@@ -410,14 +347,7 @@ class MultiLoggersBalancedInverseProbabilityWeighting(
             Estimated rewards for each observation.
 
         """
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-
-        iw_avg = action_dist[np.arange(action.shape[0]), action, position] / pscore_avg
-        # weight clipping
-        if isinstance(iw_avg, np.ndarray):
-            iw_avg = np.minimum(iw_avg, self.lambda_)
-        return reward * iw_avg
+        pass
 
     def estimate_policy_value(
         self,
@@ -461,34 +391,7 @@ class MultiLoggersBalancedInverseProbabilityWeighting(
             Estimated policy value of evaluation policy.
 
         """
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(array=action, name="action", expected_dim=1)
-        if self.use_estimated_pscore:
-            check_array(
-                array=estimated_pscore_avg, name="estimated_pscore_avg", expected_dim=1
-            )
-            pscore_ = estimated_pscore_avg
-        else:
-            check_array(array=pscore_avg, name="pscore_avg", expected_dim=1)
-            pscore_ = pscore_avg
-
-        check_multi_loggers_ope_inputs(
-            action_dist=action_dist,
-            position=position,
-            action=action,
-            reward=reward,
-            pscore=pscore_,
-        )
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-
-        return self._estimate_round_rewards(
-            reward=reward,
-            action=action,
-            position=position,
-            pscore_avg=pscore_,
-            action_dist=action_dist,
-        ).mean()
+        pass
 
     def estimate_interval(
         self,
@@ -544,40 +447,7 @@ class MultiLoggersBalancedInverseProbabilityWeighting(
             Dictionary storing the estimated mean and upper-lower confidence bounds.
 
         """
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(array=action, name="action", expected_dim=1)
-        if self.use_estimated_pscore:
-            check_array(
-                array=estimated_pscore_avg, name="estimated_pscore_avg", expected_dim=1
-            )
-            pscore_ = estimated_pscore_avg
-        else:
-            check_array(array=pscore_avg, name="pscore_avg", expected_dim=1)
-            pscore_ = pscore_avg
-
-        check_multi_loggers_ope_inputs(
-            action_dist=action_dist,
-            position=position,
-            action=action,
-            reward=reward,
-            pscore=pscore_,
-        )
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-
-        estimated_round_rewards = self._estimate_round_rewards(
-            reward=reward,
-            action=action,
-            position=position,
-            pscore=pscore_,
-            action_dist=action_dist,
-        )
-        return estimate_confidence_interval_by_bootstrap(
-            samples=estimated_round_rewards,
-            alpha=alpha,
-            n_bootstrap_samples=n_bootstrap_samples,
-            random_state=random_state,
-        )
+        pass
 
 
 @dataclass
@@ -674,23 +544,7 @@ class MultiLoggersWeightedInverseProbabilityWeighting(
             Estimated rewards for each observation.
 
         """
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-
-        n = action.shape[0]
-        iw = action_dist[np.arange(n), action, position] / pscore
-        # weight clipping
-        if isinstance(iw, np.ndarray):
-            iw = np.minimum(iw, self.lambda_)
-
-        unique_stratum_idx, n_data_strata = np.unique(stratum_idx, return_counts=True)
-        var_k = np.zeros(unique_stratum_idx.shape[0])
-        for k in unique_stratum_idx:
-            idx_ = stratum_idx == k
-            var_k[k] = np.var(reward[idx_] * iw[idx_])
-        weight_k = n / (var_k * np.sum(n_data_strata / var_k))
-
-        return reward * iw * weight_k[stratum_idx]
+        pass
 
     def estimate_policy_value(
         self,
@@ -738,35 +592,7 @@ class MultiLoggersWeightedInverseProbabilityWeighting(
             Estimated policy value of evaluation policy.
 
         """
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(array=action, name="action", expected_dim=1)
-        check_array(array=stratum_idx, name="stratum_idx", expected_dim=1)
-        if self.use_estimated_pscore:
-            check_array(array=estimated_pscore, name="estimated_pscore", expected_dim=1)
-            pscore_ = estimated_pscore
-        else:
-            check_array(array=pscore, name="pscore", expected_dim=1)
-            pscore_ = pscore
-
-        check_multi_loggers_ope_inputs(
-            action_dist=action_dist,
-            position=position,
-            action=action,
-            reward=reward,
-            stratum_idx=stratum_idx,
-            pscore=pscore_,
-        )
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-
-        return self._estimate_round_rewards(
-            reward=reward,
-            action=action,
-            position=position,
-            pscore=pscore_,
-            stratum_idx=stratum_idx,
-            action_dist=action_dist,
-        ).mean()
+        pass
 
     def estimate_interval(
         self,
@@ -826,41 +652,7 @@ class MultiLoggersWeightedInverseProbabilityWeighting(
             Dictionary storing the estimated mean and upper-lower confidence bounds.
 
         """
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(array=action, name="action", expected_dim=1)
-        check_array(array=stratum_idx, name="stratum_idx", expected_dim=1)
-        if self.use_estimated_pscore:
-            check_array(array=estimated_pscore, name="estimated_pscore", expected_dim=1)
-            pscore_ = estimated_pscore
-        else:
-            check_array(array=pscore, name="pscore", expected_dim=1)
-            pscore_ = pscore
-
-        check_multi_loggers_ope_inputs(
-            action_dist=action_dist,
-            position=position,
-            action=action,
-            reward=reward,
-            stratum_idx=stratum_idx,
-            pscore=pscore_,
-        )
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-
-        estimated_round_rewards = self._estimate_round_rewards(
-            reward=reward,
-            action=action,
-            position=position,
-            stratum_idx=stratum_idx,
-            pscore=pscore_,
-            action_dist=action_dist,
-        )
-        return estimate_confidence_interval_by_bootstrap(
-            samples=estimated_round_rewards,
-            alpha=alpha,
-            n_bootstrap_samples=n_bootstrap_samples,
-            random_state=random_state,
-        )
+        pass
 
 
 @dataclass
@@ -972,26 +764,7 @@ class MultiLoggersNaiveDoublyRobust(BaseMultiLoggersOffPolicyEstimator):
             Estimated rewards for each observation.
 
         """
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-
-        iw = action_dist[np.arange(action.shape[0]), action, position] / pscore
-        # weight clipping
-        if isinstance(iw, np.ndarray):
-            iw = np.minimum(iw, self.lambda_)
-
-        n = action.shape[0]
-        q_hat_at_position = estimated_rewards_by_reg_model[np.arange(n), :, position]
-        q_hat_factual = estimated_rewards_by_reg_model[np.arange(n), action, position]
-        pi_e_at_position = action_dist[np.arange(n), :, position]
-        estimated_rewards = np.average(
-            q_hat_at_position,
-            weights=pi_e_at_position,
-            axis=1,
-        )
-        estimated_rewards += iw * (reward - q_hat_factual)
-
-        return estimated_rewards
+        pass
 
     def estimate_policy_value(
         self,
@@ -1039,39 +812,7 @@ class MultiLoggersNaiveDoublyRobust(BaseMultiLoggersOffPolicyEstimator):
             Estimated policy value of evaluation policy.
 
         """
-        check_array(
-            array=estimated_rewards_by_reg_model,
-            name="estimated_rewards_by_reg_model",
-            expected_dim=3,
-        )
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(array=action, name="action", expected_dim=1)
-        if self.use_estimated_pscore:
-            check_array(array=estimated_pscore, name="estimated_pscore", expected_dim=1)
-            pscore_ = estimated_pscore
-        else:
-            check_array(array=pscore, name="pscore", expected_dim=1)
-            pscore_ = pscore
-
-        check_multi_loggers_ope_inputs(
-            action_dist=action_dist,
-            position=position,
-            action=action,
-            reward=reward,
-            pscore=pscore_,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-        )
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-
-        return self._estimate_round_rewards(
-            reward=reward,
-            action=action,
-            position=position,
-            pscore=pscore_,
-            action_dist=action_dist,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-        ).mean()
+        pass
 
     def estimate_interval(
         self,
@@ -1131,45 +872,7 @@ class MultiLoggersNaiveDoublyRobust(BaseMultiLoggersOffPolicyEstimator):
             Dictionary storing the estimated mean and upper-lower confidence bounds.
 
         """
-        check_array(
-            array=estimated_rewards_by_reg_model,
-            name="estimated_rewards_by_reg_model",
-            expected_dim=3,
-        )
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(array=action, name="action", expected_dim=1)
-        if self.use_estimated_pscore:
-            check_array(array=estimated_pscore, name="estimated_pscore", expected_dim=1)
-            pscore_ = estimated_pscore
-        else:
-            check_array(array=pscore, name="pscore", expected_dim=1)
-            pscore_ = pscore
-
-        check_multi_loggers_ope_inputs(
-            action_dist=action_dist,
-            position=position,
-            action=action,
-            reward=reward,
-            pscore=pscore_,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-        )
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-
-        estimated_round_rewards = self._estimate_round_rewards(
-            reward=reward,
-            action=action,
-            position=position,
-            pscore=pscore_,
-            action_dist=action_dist,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-        )
-        return estimate_confidence_interval_by_bootstrap(
-            samples=estimated_round_rewards,
-            alpha=alpha,
-            n_bootstrap_samples=n_bootstrap_samples,
-            random_state=random_state,
-        )
+        pass
 
 
 @dataclass
@@ -1282,25 +985,7 @@ class MultiLoggersBalancedDoublyRobust(BaseMultiLoggersOffPolicyEstimator):
             Estimated rewards for each observation.
 
         """
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-        iw_avg = action_dist[np.arange(action.shape[0]), action, position] / pscore_avg
-        # weight clipping
-        if isinstance(iw_avg, np.ndarray):
-            iw_avg = np.minimum(iw_avg, self.lambda_)
-
-        n = action.shape[0]
-        q_hat_at_position = estimated_rewards_by_reg_model[np.arange(n), :, position]
-        q_hat_factual = estimated_rewards_by_reg_model[np.arange(n), action, position]
-        pi_e_at_position = action_dist[np.arange(n), :, position]
-        estimated_rewards = np.average(
-            q_hat_at_position,
-            weights=pi_e_at_position,
-            axis=1,
-        )
-        estimated_rewards += iw_avg * (reward - q_hat_factual)
-
-        return estimated_rewards
+        pass
 
     def estimate_policy_value(
         self,
@@ -1348,41 +1033,7 @@ class MultiLoggersBalancedDoublyRobust(BaseMultiLoggersOffPolicyEstimator):
             Estimated policy value of evaluation policy.
 
         """
-        check_array(
-            array=estimated_rewards_by_reg_model,
-            name="estimated_rewards_by_reg_model",
-            expected_dim=3,
-        )
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(array=action, name="action", expected_dim=1)
-        if self.use_estimated_pscore:
-            check_array(
-                array=estimated_pscore_avg, name="estimated_pscore_avg", expected_dim=1
-            )
-            pscore_ = estimated_pscore_avg
-        else:
-            check_array(array=pscore_avg, name="pscore_avg", expected_dim=1)
-            pscore_ = pscore_avg
-
-        check_multi_loggers_ope_inputs(
-            action_dist=action_dist,
-            position=position,
-            action=action,
-            reward=reward,
-            pscore=pscore_,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-        )
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-
-        return self._estimate_round_rewards(
-            reward=reward,
-            action=action,
-            position=position,
-            pscore_avg=pscore_,
-            action_dist=action_dist,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-        ).mean()
+        pass
 
     def estimate_interval(
         self,
@@ -1442,47 +1093,7 @@ class MultiLoggersBalancedDoublyRobust(BaseMultiLoggersOffPolicyEstimator):
             Dictionary storing the estimated mean and upper-lower confidence bounds.
 
         """
-        check_array(
-            array=estimated_rewards_by_reg_model,
-            name="estimated_rewards_by_reg_model",
-            expected_dim=3,
-        )
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(array=action, name="action", expected_dim=1)
-        if self.use_estimated_pscore:
-            check_array(
-                array=estimated_pscore_avg, name="estimated_pscore_avg", expected_dim=1
-            )
-            pscore_ = estimated_pscore_avg
-        else:
-            check_array(array=pscore_avg, name="pscore_avg", expected_dim=1)
-            pscore_ = pscore_avg
-
-        check_multi_loggers_ope_inputs(
-            action_dist=action_dist,
-            position=position,
-            action=action,
-            reward=reward,
-            pscore=pscore_,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-        )
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-
-        estimated_round_rewards = self._estimate_round_rewards(
-            reward=reward,
-            action=action,
-            position=position,
-            pscore=pscore_,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-            action_dist=action_dist,
-        )
-        return estimate_confidence_interval_by_bootstrap(
-            samples=estimated_round_rewards,
-            alpha=alpha,
-            n_bootstrap_samples=n_bootstrap_samples,
-            random_state=random_state,
-        )
+        pass
 
 
 @dataclass
@@ -1583,35 +1194,7 @@ class MultiLoggersWeightedDoublyRobust(MultiLoggersNaiveDoublyRobust):
             Estimated rewards for each observation.
 
         """
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-        iw = action_dist[np.arange(action.shape[0]), action, position] / pscore
-        # weight clipping
-        if isinstance(iw, np.ndarray):
-            iw = np.minimum(iw, self.lambda_)
-
-        n = action.shape[0]
-        q_hat_at_position = estimated_rewards_by_reg_model[np.arange(n), :, position]
-        q_hat_factual = estimated_rewards_by_reg_model[np.arange(n), action, position]
-        pi_e_at_position = action_dist[np.arange(n), :, position]
-        estimated_rewards = np.average(
-            q_hat_at_position,
-            weights=pi_e_at_position,
-            axis=1,
-        )
-
-        unique_stratum_idx, n_data_strata = np.unique(stratum_idx, return_counts=True)
-        var_k = np.zeros(unique_stratum_idx.shape[0])
-        for k in unique_stratum_idx:
-            idx_ = stratum_idx == k
-            var_k[k] = np.var(
-                estimated_rewards[idx_]
-                + iw[idx_] * (reward[idx_] - q_hat_factual[idx_])
-            )
-        weight_k = n / (var_k * np.sum(n_data_strata / var_k))
-        estimated_rewards += iw * (reward - q_hat_factual) * weight_k[stratum_idx]
-
-        return estimated_rewards
+        pass
 
     def estimate_policy_value(
         self,
@@ -1663,42 +1246,7 @@ class MultiLoggersWeightedDoublyRobust(MultiLoggersNaiveDoublyRobust):
             Estimated policy value of evaluation policy.
 
         """
-        check_array(
-            array=estimated_rewards_by_reg_model,
-            name="estimated_rewards_by_reg_model",
-            expected_dim=3,
-        )
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(array=action, name="action", expected_dim=1)
-        check_array(array=stratum_idx, name="stratum_idx", expected_dim=1)
-        if self.use_estimated_pscore:
-            check_array(array=estimated_pscore, name="estimated_pscore", expected_dim=1)
-            pscore_ = estimated_pscore
-        else:
-            check_array(array=pscore, name="pscore", expected_dim=1)
-            pscore_ = pscore
-
-        check_multi_loggers_ope_inputs(
-            action_dist=action_dist,
-            position=position,
-            action=action,
-            reward=reward,
-            stratum_idx=stratum_idx,
-            pscore=pscore_,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-        )
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-
-        return self._estimate_round_rewards(
-            reward=reward,
-            action=action,
-            position=position,
-            pscore=pscore_,
-            stratum_idx=stratum_idx,
-            action_dist=action_dist,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-        ).mean()
+        pass
 
     def estimate_interval(
         self,
@@ -1762,45 +1310,4 @@ class MultiLoggersWeightedDoublyRobust(MultiLoggersNaiveDoublyRobust):
             Dictionary storing the estimated mean and upper-lower confidence bounds.
 
         """
-        check_array(
-            array=estimated_rewards_by_reg_model,
-            name="estimated_rewards_by_reg_model",
-            expected_dim=3,
-        )
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(array=action, name="action", expected_dim=1)
-        check_array(array=stratum_idx, name="stratum_idx", expected_dim=1)
-        if self.use_estimated_pscore:
-            check_array(array=estimated_pscore, name="estimated_pscore", expected_dim=1)
-            pscore_ = estimated_pscore
-        else:
-            check_array(array=pscore, name="pscore", expected_dim=1)
-            pscore_ = pscore
-
-        check_multi_loggers_ope_inputs(
-            action_dist=action_dist,
-            position=position,
-            action=action,
-            reward=reward,
-            stratum_idx=stratum_idx,
-            pscore=pscore_,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-        )
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-
-        estimated_round_rewards = self._estimate_round_rewards(
-            reward=reward,
-            action=action,
-            position=position,
-            stratum_idx=stratum_idx,
-            pscore=pscore_,
-            action_dist=action_dist,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-        )
-        return estimate_confidence_interval_by_bootstrap(
-            samples=estimated_round_rewards,
-            alpha=alpha,
-            n_bootstrap_samples=n_bootstrap_samples,
-            random_state=random_state,
-        )
+        pass

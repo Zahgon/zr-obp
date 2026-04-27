@@ -169,59 +169,7 @@ class SyntheticContinuousBanditDataset(BaseBanditDataset):
             Synthesized logged bandit dataset with continuous actions.
 
         """
-        check_scalar(n_rounds, name="n_rounds", target_type=int, min_val=1)
-
-        context = self.random_.normal(size=(n_rounds, self.dim_context))
-        # sample actions for each round based on the behavior policy
-        if self.behavior_policy_function is not None:
-            expected_action_values = self.behavior_policy_function(
-                context=context,
-                random_state=self.random_state,
-            )
-            a = (self.min_action_value - expected_action_values) / self.action_noise
-            b = (self.max_action_value - expected_action_values) / self.action_noise
-            action = truncnorm.rvs(
-                a,
-                b,
-                loc=expected_action_values,
-                scale=self.action_noise,
-                random_state=self.random_state,
-            )
-            pscore = truncnorm.pdf(
-                action, a, b, loc=expected_action_values, scale=self.action_noise
-            )
-        else:
-            action = uniform.rvs(
-                loc=self.min_action_value,
-                scale=(self.max_action_value - self.min_action_value),
-                size=n_rounds,
-                random_state=self.random_state,
-            )
-            pscore = uniform.pdf(
-                action,
-                loc=self.min_action_value,
-                scale=(self.max_action_value - self.min_action_value),
-            )
-
-        if self.reward_function is None:
-            expected_reward_ = self._contextfree_reward_function(action=action)
-        else:
-            expected_reward_ = self.reward_function(
-                context=context, action=action, random_state=self.random_state
-            )
-        reward = expected_reward_ + self.random_.normal(
-            scale=self.reward_noise, size=n_rounds
-        )
-
-        return dict(
-            n_rounds=n_rounds,
-            context=context,
-            action=action,
-            reward=reward,
-            pscore=pscore,
-            position=None,  # position is irrelevant for continuous action data
-            expected_reward=expected_reward_,
-        )
+        pass
 
     def calc_ground_truth_policy_value(
         self,

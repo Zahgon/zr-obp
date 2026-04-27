@@ -82,9 +82,7 @@ class BaseSlateInverseProbabilityWeighting(BaseSlateOffPolicyEstimator):
             Rewards estimated for each slate and slot (position).
 
         """
-        iw = evaluation_policy_pscore / behavior_policy_pscore
-        estimated_rewards = reward * iw
-        return estimated_rewards
+        pass
 
     def _estimate_slate_confidence_interval_by_bootstrap(
         self,
@@ -119,18 +117,7 @@ class BaseSlateInverseProbabilityWeighting(BaseSlateOffPolicyEstimator):
             Dictionary storing the estimated mean and upper-lower confidence bounds.
 
         """
-        unique_slate = np.unique(slate_id)
-        # sum estimated_rewards in each slate
-        estimated_round_rewards = list()
-        for slate in unique_slate:
-            estimated_round_rewards.append(estimated_rewards[slate_id == slate].sum())
-        estimated_round_rewards = np.array(estimated_round_rewards)
-        return estimate_confidence_interval_by_bootstrap(
-            samples=estimated_round_rewards,
-            alpha=alpha,
-            n_bootstrap_samples=n_bootstrap_samples,
-            random_state=random_state,
-        )
+        pass
 
 
 @dataclass
@@ -193,22 +180,7 @@ class SlateStandardIPS(BaseSlateInverseProbabilityWeighting):
             Estimated policy value of evaluation policy.
 
         """
-        check_sips_inputs(
-            slate_id=slate_id,
-            reward=reward,
-            position=position,
-            pscore=pscore,
-            evaluation_policy_pscore=evaluation_policy_pscore,
-        )
-        return (
-            self._estimate_round_rewards(
-                reward=reward,
-                position=position,
-                behavior_policy_pscore=pscore,
-                evaluation_policy_pscore=evaluation_policy_pscore,
-            ).sum()
-            / np.unique(slate_id).shape[0]
-        )
+        pass
 
     def estimate_interval(
         self,
@@ -258,26 +230,7 @@ class SlateStandardIPS(BaseSlateInverseProbabilityWeighting):
             Dictionary storing the estimated mean and upper-lower confidence bounds.
 
         """
-        check_sips_inputs(
-            slate_id=slate_id,
-            reward=reward,
-            position=position,
-            pscore=pscore,
-            evaluation_policy_pscore=evaluation_policy_pscore,
-        )
-        estimated_rewards = self._estimate_round_rewards(
-            reward=reward,
-            position=position,
-            behavior_policy_pscore=pscore,
-            evaluation_policy_pscore=evaluation_policy_pscore,
-        )
-        return self._estimate_slate_confidence_interval_by_bootstrap(
-            slate_id=slate_id,
-            estimated_rewards=estimated_rewards,
-            alpha=alpha,
-            n_bootstrap_samples=n_bootstrap_samples,
-            random_state=random_state,
-        )
+        pass
 
 
 @dataclass
@@ -343,22 +296,7 @@ class SlateIndependentIPS(BaseSlateInverseProbabilityWeighting):
             Estimated policy value of evaluation policy.
 
         """
-        check_iips_inputs(
-            slate_id=slate_id,
-            reward=reward,
-            position=position,
-            pscore_item_position=pscore_item_position,
-            evaluation_policy_pscore_item_position=evaluation_policy_pscore_item_position,
-        )
-        return (
-            self._estimate_round_rewards(
-                reward=reward,
-                position=position,
-                behavior_policy_pscore=pscore_item_position,
-                evaluation_policy_pscore=evaluation_policy_pscore_item_position,
-            ).sum()
-            / np.unique(slate_id).shape[0]
-        )
+        pass
 
     def estimate_interval(
         self,
@@ -408,26 +346,7 @@ class SlateIndependentIPS(BaseSlateInverseProbabilityWeighting):
             Dictionary storing the estimated mean and upper-lower confidence bounds.
 
         """
-        check_iips_inputs(
-            slate_id=slate_id,
-            reward=reward,
-            position=position,
-            pscore_item_position=pscore_item_position,
-            evaluation_policy_pscore_item_position=evaluation_policy_pscore_item_position,
-        )
-        estimated_rewards = self._estimate_round_rewards(
-            reward=reward,
-            position=position,
-            behavior_policy_pscore=pscore_item_position,
-            evaluation_policy_pscore=evaluation_policy_pscore_item_position,
-        )
-        return self._estimate_slate_confidence_interval_by_bootstrap(
-            slate_id=slate_id,
-            estimated_rewards=estimated_rewards,
-            alpha=alpha,
-            n_bootstrap_samples=n_bootstrap_samples,
-            random_state=random_state,
-        )
+        pass
 
 
 @dataclass
@@ -488,23 +407,7 @@ class SlateRewardInteractionIPS(BaseSlateInverseProbabilityWeighting):
             Estimated policy value of evaluation policy.
 
         """
-
-        check_rips_inputs(
-            slate_id=slate_id,
-            reward=reward,
-            position=position,
-            pscore_cascade=pscore_cascade,
-            evaluation_policy_pscore_cascade=evaluation_policy_pscore_cascade,
-        )
-        return (
-            self._estimate_round_rewards(
-                reward=reward,
-                position=position,
-                behavior_policy_pscore=pscore_cascade,
-                evaluation_policy_pscore=evaluation_policy_pscore_cascade,
-            ).sum()
-            / np.unique(slate_id).shape[0]
-        )
+        pass
 
     def estimate_interval(
         self,
@@ -552,26 +455,7 @@ class SlateRewardInteractionIPS(BaseSlateInverseProbabilityWeighting):
             Dictionary storing the estimated mean and upper-lower confidence bounds.
 
         """
-        check_rips_inputs(
-            slate_id=slate_id,
-            reward=reward,
-            position=position,
-            pscore_cascade=pscore_cascade,
-            evaluation_policy_pscore_cascade=evaluation_policy_pscore_cascade,
-        )
-        estimated_rewards = self._estimate_round_rewards(
-            reward=reward,
-            position=position,
-            behavior_policy_pscore=pscore_cascade,
-            evaluation_policy_pscore=evaluation_policy_pscore_cascade,
-        )
-        return self._estimate_slate_confidence_interval_by_bootstrap(
-            slate_id=slate_id,
-            estimated_rewards=estimated_rewards,
-            alpha=alpha,
-            n_bootstrap_samples=n_bootstrap_samples,
-            random_state=random_state,
-        )
+        pass
 
 
 @dataclass
@@ -658,36 +542,7 @@ class SlateCascadeDoublyRobust(BaseSlateOffPolicyEstimator):
             Rewards rewards for each slate and slot (position).
 
         """
-        # (n_rounds_ * len_list * n_unique_action, ) -> (n_rounds_, len_list, n_unique_action)
-        q_hat_3d = q_hat.reshape((-1, self.len_list, self.n_unique_action))
-        # the estimated Q functions for the action taken by the behavior policy
-        # (n_rounds_, len_list, n_unique_action) -> (n_rounds_ * len_list, )
-        q_hat_for_observed_action = []
-        for i in range(self.n_rounds_):
-            for pos_ in range(self.len_list):
-                q_hat_for_observed_action.append(
-                    q_hat_3d[i, pos_, action[i * self.len_list + pos_]]
-                )
-        q_hat_for_observed_action = np.array(q_hat_for_observed_action)
-        # the expected Q function under the evaluation policy
-        # (n_rounds_ * len_list * n_unique_action, ) -> (n_rounds_, len_list, n_unique_action) -> (n_rounds_, len_list) -> (n_rounds_ * len_list, )
-        expected_q_hat_under_eval_policy = (
-            (evaluation_policy_action_dist * q_hat)
-            .reshape((-1, self.len_list, self.n_unique_action))
-            .sum(axis=2)
-            .flatten()
-        )
-        # importance weights
-        # (n_rounds * len_list, )
-        iw = evaluation_policy_pscore / behavior_policy_pscore
-        iw_prev = np.roll(iw, 1)
-        iw_prev[np.array([i * self.len_list for i in range(self.n_rounds_)])] = 1
-        # estimate policy value given each round and slot in a doubly robust manner
-        estimated_rewards = (
-            iw * (reward - q_hat_for_observed_action)
-            + iw_prev * expected_q_hat_under_eval_policy
-        )
-        return estimated_rewards
+        pass
 
     def estimate_policy_value(
         self,
@@ -740,30 +595,7 @@ class SlateCascadeDoublyRobust(BaseSlateOffPolicyEstimator):
             Estimated policy value of evaluation policy.
 
         """
-        check_cascade_dr_inputs(
-            n_unique_action=self.n_unique_action,
-            slate_id=slate_id,
-            action=action,
-            reward=reward,
-            position=position,
-            pscore_cascade=pscore_cascade,
-            evaluation_policy_pscore_cascade=evaluation_policy_pscore_cascade,
-            q_hat=q_hat,
-            evaluation_policy_action_dist=evaluation_policy_action_dist,
-        )
-        self.n_rounds_ = np.unique(slate_id).shape[0]
-        return (
-            self._estimate_round_rewards(
-                action=action,
-                reward=reward,
-                position=position,
-                behavior_policy_pscore=pscore_cascade,
-                evaluation_policy_pscore=evaluation_policy_pscore_cascade,
-                q_hat=q_hat,
-                evaluation_policy_action_dist=evaluation_policy_action_dist,
-            ).sum()
-            / self.n_rounds_
-        )
+        pass
 
     def estimate_interval(
         self,
@@ -828,34 +660,7 @@ class SlateCascadeDoublyRobust(BaseSlateOffPolicyEstimator):
             Dictionary storing the estimated mean and upper-lower confidence bounds.
 
         """
-        check_cascade_dr_inputs(
-            n_unique_action=self.n_unique_action,
-            slate_id=slate_id,
-            action=action,
-            reward=reward,
-            position=position,
-            pscore_cascade=pscore_cascade,
-            evaluation_policy_pscore_cascade=evaluation_policy_pscore_cascade,
-            q_hat=q_hat,
-            evaluation_policy_action_dist=evaluation_policy_action_dist,
-        )
-        self.n_rounds_ = np.unique(slate_id).shape[0]
-        estimated_rewards = self._estimate_round_rewards(
-            action=action,
-            reward=reward,
-            position=position,
-            behavior_policy_pscore=pscore_cascade,
-            evaluation_policy_pscore=evaluation_policy_pscore_cascade,
-            q_hat=q_hat,
-            evaluation_policy_action_dist=evaluation_policy_action_dist,
-        )
-        return self._estimate_slate_confidence_interval_by_bootstrap(
-            slate_id=slate_id,
-            estimated_rewards=estimated_rewards,
-            alpha=alpha,
-            n_bootstrap_samples=n_bootstrap_samples,
-            random_state=random_state,
-        )
+        pass
 
     def _estimate_slate_confidence_interval_by_bootstrap(
         self,
@@ -890,18 +695,7 @@ class SlateCascadeDoublyRobust(BaseSlateOffPolicyEstimator):
             Dictionary storing the estimated mean and upper-lower confidence bounds.
 
         """
-        unique_slate = np.unique(slate_id)
-        # sum estimated_rewards in each slate
-        estimated_round_rewards = list()
-        for slate in unique_slate:
-            estimated_round_rewards.append(estimated_rewards[slate_id == slate].sum())
-        estimated_round_rewards = np.array(estimated_round_rewards)
-        return estimate_confidence_interval_by_bootstrap(
-            samples=estimated_round_rewards,
-            alpha=alpha,
-            n_bootstrap_samples=n_bootstrap_samples,
-            random_state=random_state,
-        )
+        pass
 
 
 @dataclass
@@ -950,13 +744,7 @@ class BaseSlateSelfNormalizedInverseProbabilityWeighting(
             Self-Normalized rewards estimated for each slate and slot (position).
 
         """
-        estimated_rewards = np.zeros_like(behavior_policy_pscore)
-        iw = np.zeros_like(behavior_policy_pscore)
-        for pos_ in range(self.len_list):
-            idx = position == pos_
-            iw[idx] = evaluation_policy_pscore[idx] / behavior_policy_pscore[idx]
-            estimated_rewards[idx] = reward[idx] * iw[idx] / iw[idx].mean()
-        return estimated_rewards
+        pass
 
 
 @dataclass
@@ -1028,10 +816,7 @@ class SelfNormalizedSlateStandardIPS(
             Rewards estimated by the SNSIPS estimator for each slate and slot (position).
 
         """
-        estimated_rewards = np.zeros_like(behavior_policy_pscore)
-        iw = evaluation_policy_pscore / behavior_policy_pscore
-        estimated_rewards = reward * iw / iw.mean()
-        return estimated_rewards
+        pass
 
 
 @dataclass

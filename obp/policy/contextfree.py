@@ -140,10 +140,7 @@ class Random(EpsilonGreedy):
             Probability estimates of each arm being the best one for each sample, action, and position.
 
         """
-        action_dist = np.ones((n_rounds, self.n_actions, self.len_list)) * (
-            1 / self.n_actions
-        )
-        return action_dist
+        pass
 
 
 @dataclass
@@ -259,13 +256,4 @@ class BernoulliTS(BaseContextFreePolicy):
             Probability estimates of each arm being the best one for each sample, action, and position.
 
         """
-        action_count = np.zeros((self.n_actions, self.len_list))
-        for _ in np.arange(n_sim):
-            selected_actions = self.select_action()
-            for pos in np.arange(self.len_list):
-                action_count[selected_actions[pos], pos] += 1
-        action_dist = np.tile(
-            action_count / n_sim,
-            (n_rounds, 1, 1),
-        )
-        return action_dist
+        pass

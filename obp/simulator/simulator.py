@@ -50,19 +50,7 @@ class BanditRounds:
     round_delays: np.ndarray
 
     def _get_bandit_round(self) -> BanditRound:
-        if self.round_delays is not None:
-            round_delays = self.round_delays[self.idx]
-        else:
-            round_delays = None
-
-        return BanditRound(
-            n_actions=self.n_actions,
-            context=self.context[self.idx],
-            action_context=self.action_context,
-            rewards=self.rewards[self.idx],
-            expected_rewards=self.expected_rewards[self.idx],
-            round_delays=round_delays,
-        )
+        pass
 
     def __iter__(self) -> "BanditRounds":
         self.idx = 0
@@ -209,9 +197,7 @@ class BanditEnvironmentSimulator:
             Sampled rewards given contexts and actions.
 
         """
-        check_array(array=context, name="context", expected_dim=2)
-        expected_reward_ = self.calc_expected_reward(context)
-        return self.sample_reward_given_expected_reward(expected_reward_)
+        pass
 
     def _sample_context(self, size: tuple) -> np.ndarray:
         context = self.random_.normal(size=size)
@@ -221,7 +207,7 @@ class BanditEnvironmentSimulator:
         return self._sample_context(size=(1, self.dim_context))
 
     def next_context_batch(self, n_rounds: int) -> np.ndarray:
-        return self._sample_context(size=(n_rounds, self.dim_context))
+        pass
 
     def next_bandit_round(self) -> BanditRound:
         context = self.next_context()
@@ -259,29 +245,7 @@ class BanditEnvironmentSimulator:
             A batch of bandit rounds that can be used to simulate an online bandit model
 
         """
-        check_scalar(n_rounds, "n_rounds", int, min_val=1)
-
-        contexts = self.next_context_batch(n_rounds=n_rounds)
-        expected_reward_ = self.calc_expected_reward(contexts)
-        rewards = self.sample_reward_given_expected_reward(expected_reward_)
-
-        round_delays = None
-        if self.delay_function:
-            round_delays = self.delay_function(
-                n_rounds=contexts.shape[0],
-                n_actions=self.n_actions,
-                expected_rewards=expected_reward_,
-            )
-
-        return BanditRounds(
-            n_rounds=n_rounds,
-            n_actions=self.n_actions,
-            context=contexts,
-            action_context=self.action_context,
-            rewards=rewards,
-            expected_rewards=expected_reward_,
-            round_delays=round_delays,
-        )
+        pass
 
 
 @dataclass
@@ -303,19 +267,19 @@ class BanditPolicySimulator:
 
     @property
     def selected_actions(self) -> np.ndarray:
-        return np.asarray(self._selected_actions)
+        pass
 
     @property
     def obtained_rewards(self) -> np.ndarray:
-        return np.asarray(self._obtained_rewards)
+        pass
 
     @property
     def ground_truth_rewards(self) -> np.ndarray:
-        return np.vstack(self._ground_truth_rewards)
+        pass
 
     @property
     def contexts(self) -> np.ndarray:
-        return np.vstack(self._contexts)
+        pass
 
     def __post_init__(self):
         self._selected_actions = []
@@ -383,12 +347,7 @@ class BanditPolicySimulator:
     def steps(
         self, n_rounds: int = None, batch_bandit_rounds: BanditRounds = None
     ) -> None:
-        if n_rounds:
-            for _ in tqdm(range(n_rounds)):
-                self.step()
-        if batch_bandit_rounds:
-            for bandit_round in tqdm(batch_bandit_rounds):
-                self.step(bandit_round)
+        pass
 
     def delayed_update_policy(
         self, available_rounds: List[int], current_round: int
@@ -403,8 +362,7 @@ class BanditPolicySimulator:
         self.reward_round_lookup.pop(current_round, None)
 
     def clear_delayed_queue(self):
-        for round_idx, available_rounds in self.reward_round_lookup.copy().items():
-            self.delayed_update_policy(available_rounds, current_round=round_idx)
+        pass
 
     def update_policy(self, context: np.ndarray, action: int, reward: int) -> None:
         """Run an online bandit algorithm on the given logged bandit feedback data.

@@ -231,21 +231,7 @@ class SyntheticBanditDatasetWithActionEmbeds(SyntheticBanditDataset):
 
     def _define_action_embed(self) -> None:
         """Define action embeddings and latent category parameter matrices."""
-        self.latent_cat_param = self.random_.normal(
-            size=(self.n_cat_dim, self.n_cat_per_dim, self.latent_param_mat_dim)
-        )
-        self.p_e_a = softmax(
-            self.random_.normal(
-                scale=self.p_e_a_param_std,
-                size=(self.n_actions, self.n_cat_per_dim, self.n_cat_dim),
-            ),
-        )
-        self.action_context_reg = np.zeros((self.n_actions, self.n_cat_dim), dtype=int)
-        for d in np.arange(self.n_cat_dim):
-            self.action_context_reg[:, d] = sample_action_fast(
-                self.p_e_a[np.arange(self.n_actions, dtype=int), :, d],
-                random_state=self.random_state + d,
-            )
+        pass
 
     def obtain_batch_bandit_feedback(self, n_rounds: int) -> BanditFeedback:
         """Obtain batch logged bandit data.
@@ -261,93 +247,4 @@ class SyntheticBanditDatasetWithActionEmbeds(SyntheticBanditDataset):
             Synthesized logged bandit data with action category information.
 
         """
-        check_scalar(n_rounds, "n_rounds", int, min_val=1)
-        contexts = self.random_.normal(size=(n_rounds, self.dim_context))
-        cat_dim_importance = np.zeros(self.n_cat_dim)
-        cat_dim_importance[self.n_irrelevant_cat_dim :] = self.random_.dirichlet(
-            alpha=self.random_.uniform(size=self.n_cat_dim - self.n_irrelevant_cat_dim),
-            size=1,
-        )
-        cat_dim_importance = cat_dim_importance.reshape((1, 1, self.n_cat_dim))
-
-        # calc expected rewards given context and action (n_data, n_actions)
-        q_x_e = np.zeros((n_rounds, self.n_cat_per_dim, self.n_cat_dim))
-        q_x_a = np.zeros((n_rounds, self.n_actions, self.n_cat_dim))
-        for d in np.arange(self.n_cat_dim):
-            q_x_e[:, :, d] = self.reward_function(
-                context=contexts,
-                action_context=self.latent_cat_param[d],
-                random_state=self.random_state + d,
-            )
-            q_x_a[:, :, d] = q_x_e[:, :, d] @ self.p_e_a[:, :, d].T
-        q_x_a = (q_x_a * cat_dim_importance).sum(2)
-
-        # sample actions for each round based on the behavior policy
-        if self.behavior_policy_function is None:
-            pi_b_logits = q_x_a
-        else:
-            pi_b_logits = self.behavior_policy_function(
-                context=contexts,
-                action_context=self.action_context,
-                random_state=self.random_state,
-            )
-        if self.n_deficient_actions > 0:
-            pi_b = np.zeros_like(q_x_a)
-            n_supported_actions = self.n_actions - self.n_deficient_actions
-            supported_actions = np.argsort(
-                self.random_.gumbel(size=(n_rounds, self.n_actions)), axis=1
-            )[:, ::-1][:, :n_supported_actions]
-            supported_actions_idx = (
-                np.tile(np.arange(n_rounds), (n_supported_actions, 1)).T,
-                supported_actions,
-            )
-            pi_b[supported_actions_idx] = softmax(
-                self.beta * pi_b_logits[supported_actions_idx]
-            )
-        else:
-            pi_b = softmax(self.beta * pi_b_logits)
-        actions = sample_action_fast(pi_b, random_state=self.random_state)
-
-        # sample action embeddings based on sampled actions
-        action_embed = np.zeros((n_rounds, self.n_cat_dim), dtype=int)
-        for d in np.arange(self.n_cat_dim):
-            action_embed[:, d] = sample_action_fast(
-                self.p_e_a[actions, :, d],
-                random_state=d,
-            )
-
-        # sample rewards given the context and action embeddings
-        expected_rewards_factual = np.zeros(n_rounds)
-        for d in np.arange(self.n_cat_dim):
-            expected_rewards_factual += (
-                cat_dim_importance[0, 0, d]
-                * q_x_e[np.arange(n_rounds), action_embed[:, d], d]
-            )
-        if RewardType(self.reward_type) == RewardType.BINARY:
-            rewards = self.random_.binomial(n=1, p=expected_rewards_factual)
-        elif RewardType(self.reward_type) == RewardType.CONTINUOUS:
-            rewards = self.random_.normal(
-                loc=expected_rewards_factual, scale=self.reward_std, size=n_rounds
-            )
-
-        return dict(
-            n_rounds=n_rounds,
-            n_actions=self.n_actions,
-            action_context=self.action_context_reg[
-                :, self.n_unobserved_cat_dim :
-            ],  # action context used for training a reg model
-            action_embed=action_embed[
-                :, self.n_unobserved_cat_dim :
-            ],  # action embeddings used for OPE with MIPW
-            context=contexts,
-            action=actions,
-            position=None,  # position effect is not considered in synthetic data
-            reward=rewards,
-            expected_reward=q_x_a,
-            q_x_e=q_x_e[:, :, self.n_unobserved_cat_dim :],
-            p_e_a=self.p_e_a[
-                :, :, self.n_unobserved_cat_dim :
-            ],  # true probability distribution of the action embeddings
-            pi_b=pi_b[:, :, np.newaxis],
-            pscore=pi_b[np.arange(n_rounds), actions],
-        )
+        pass

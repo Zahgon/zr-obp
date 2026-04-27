@@ -145,17 +145,7 @@ def estimate_hoeffding_lower_bound(
     "High Confidence Off-Policy Evaluation.", 2015.
 
     """
-    if x_max is None:
-        x_max = x.max()
-    else:
-        check_scalar(x_max, "x_max", (int, float), min_val=x.max())
-    check_scalar(delta, "delta", (int, float), min_val=0.0, max_val=1.0)
-
-    n = x.shape[0]
-    ci = x_max * sqrt(log(1.0 / delta) / (2 * n))
-    lower_bound_estimate = x.mean() - ci
-
-    return lower_bound_estimate
+    pass
 
 
 def estimate_bernstein_lower_bound(
@@ -187,18 +177,7 @@ def estimate_bernstein_lower_bound(
     "High Confidence Off-Policy Evaluation.", 2015.
 
     """
-    if x_max is None:
-        x_max = x.max()
-    else:
-        check_scalar(x_max, "x_max", (int, float), min_val=x.max())
-    check_scalar(delta, "delta", (int, float), min_val=0.0, max_val=1.0)
-
-    n = x.shape[0]
-    ci1 = 7 * x_max * log(2.0 / delta) / (3 * (n - 1))
-    ci2 = sqrt(2 * log(2.0 / delta) * var(x) / (n - 1))
-    lower_bound_estimate = x.mean() - ci1 - ci2
-
-    return lower_bound_estimate
+    pass
 
 
 def estimate_student_t_lower_bound(x: np.ndarray, delta: float = 0.05) -> float:

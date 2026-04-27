@@ -52,7 +52,7 @@ class BaseOffPolicyEstimatorTuning:
 
     References
     ----------
-    Miroslav Dudík, Dumitru Erhan, John Langford, and Lihong Li.
+    Miroslav DudÃ­k, Dumitru Erhan, John Langford, and Lihong Li.
     "Doubly Robust Policy Evaluation and Optimization.", 2014.
 
     Yi Su, Maria Dimakopoulou, Akshay Krishnamurthy, and Miroslav Dudik.
@@ -79,39 +79,11 @@ class BaseOffPolicyEstimatorTuning:
 
     def _check_lambdas(self, min_val: float = 0.0, max_val: float = np.inf) -> None:
         """Check type and value of lambdas."""
-        if isinstance(self.lambdas, list):
-            if len(self.lambdas) == 0:
-                raise ValueError("lambdas must not be empty")
-            for hyperparam_ in self.lambdas:
-                check_scalar(
-                    hyperparam_,
-                    name="an element of lambdas",
-                    target_type=(int, float),
-                    min_val=min_val,
-                    max_val=max_val,
-                )
-                if hyperparam_ != hyperparam_:
-                    raise ValueError("an element of lambdas must not be nan")
-        else:
-            raise TypeError("lambdas must be a list")
+        pass
 
     def _check_init_inputs(self) -> None:
         """Initialize Class."""
-        if self.tuning_method not in ["slope", "mse"]:
-            raise ValueError(
-                "`tuning_method` must be either 'slope' or 'mse'"
-                f", but {self.tuning_method} is given"
-            )
-        if not isinstance(self.use_bias_upper_bound, bool):
-            raise TypeError(
-                "`use_bias_upper_bound` must be a bool"
-                f", but {type(self.use_bias_upper_bound)} is given"
-            )
-        check_scalar(self.delta, "delta", (float), min_val=0.0, max_val=1.0)
-        if not isinstance(self.use_estimated_pscore, bool):
-            raise TypeError(
-                f"`use_estimated_pscore` must be a bool, but {type(self.use_estimated_pscore)} is given"
-            )
+        pass
 
     def _tune_hyperparam_with_mse(
         self,
@@ -123,22 +95,7 @@ class BaseOffPolicyEstimatorTuning:
         position: Optional[np.ndarray] = None,
     ) -> float:
         """Find the best hyperparameter value from the candidate set by estimating the mse."""
-        self.estimated_mse_score_dict = dict()
-        for hyperparam_ in self.lambdas:
-            estimated_mse_score = self.base_ope_estimator(
-                lambda_=hyperparam_, use_estimated_pscore=self.use_estimated_pscore
-            )._estimate_mse_score(
-                reward=reward,
-                action=action,
-                pscore=pscore,
-                action_dist=action_dist,
-                estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-                position=position,
-                use_bias_upper_bound=self.use_bias_upper_bound,
-                delta=self.delta,
-            )
-            self.estimated_mse_score_dict[hyperparam_] = estimated_mse_score
-        return min(self.estimated_mse_score_dict.items(), key=lambda x: x[1])[0]
+        pass
 
     def _tune_hyperparam_with_slope(
         self,
@@ -150,43 +107,7 @@ class BaseOffPolicyEstimatorTuning:
         position: Optional[np.ndarray] = None,
     ) -> float:
         """Find the best hyperparameter value from the candidate set by SLOPE."""
-        C = np.sqrt(6) - 1
-        theta_list_for_sort, cnf_list_for_sort = [], []
-        for hyperparam_ in self.lambdas:
-            estimated_round_rewards = self.base_ope_estimator(
-                hyperparam_
-            )._estimate_round_rewards(
-                reward=reward,
-                action=action,
-                pscore=pscore,
-                action_dist=action_dist,
-                estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-                position=position,
-            )
-            theta_list_for_sort.append(estimated_round_rewards.mean())
-            cnf = estimated_round_rewards.mean()
-            cnf -= estimate_student_t_lower_bound(
-                x=estimated_round_rewards,
-                delta=self.delta,
-            )
-            cnf_list_for_sort.append(cnf)
-
-        theta_list, cnf_list = [], []
-        sorted_idx_list = np.argsort(cnf_list_for_sort)[::-1]
-        for i, idx in enumerate(sorted_idx_list):
-            cnf_i = cnf_list_for_sort[idx]
-            theta_i = theta_list_for_sort[idx]
-            if len(theta_list) < 1:
-                theta_list.append(theta_i), cnf_list.append(cnf_i)
-            else:
-                theta_j, cnf_j = np.array(theta_list), np.array(cnf_list)
-                if (np.abs(theta_j - theta_i) <= cnf_i + C * cnf_j).all():
-                    theta_list.append(theta_i), cnf_list.append(cnf_i)
-                else:
-                    best_idx = sorted_idx_list[i - 1]
-                    return self.lambdas[best_idx]
-
-        return self.lambdas[sorted_idx_list[-1]]
+        pass
 
     def estimate_policy_value_with_tuning(
         self,
@@ -233,44 +154,7 @@ class BaseOffPolicyEstimatorTuning:
             Estimated policy value of evaluation policy.
 
         """
-        if self.use_estimated_pscore:
-            check_array(array=estimated_pscore, name="estimated_pscore", expected_dim=1)
-            pscore_ = estimated_pscore
-        else:
-            check_array(array=pscore, name="pscore", expected_dim=1)
-            pscore_ = pscore
-        # tune hyperparameter if necessary
-        if not hasattr(self, "best_hyperparam"):
-            if self.tuning_method == "mse":
-                self.best_hyperparam = self._tune_hyperparam_with_mse(
-                    reward=reward,
-                    action=action,
-                    pscore=pscore_,
-                    action_dist=action_dist,
-                    estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-                    position=position,
-                )
-            elif self.tuning_method == "slope":
-                self.best_hyperparam = self._tune_hyperparam_with_slope(
-                    reward=reward,
-                    action=action,
-                    pscore=pscore_,
-                    action_dist=action_dist,
-                    estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-                    position=position,
-                )
-
-        return self.base_ope_estimator(
-            lambda_=self.best_hyperparam, use_estimated_pscore=self.use_estimated_pscore
-        ).estimate_policy_value(
-            reward=reward,
-            action=action,
-            position=position,
-            pscore=pscore_,
-            estimated_pscore=estimated_pscore,
-            action_dist=action_dist,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-        )
+        pass
 
     def estimate_interval_with_tuning(
         self,
@@ -330,45 +214,7 @@ class BaseOffPolicyEstimatorTuning:
             Dictionary storing the estimated mean and upper-lower confidence bounds.
 
         """
-        if self.use_estimated_pscore:
-            check_array(array=estimated_pscore, name="estimated_pscore", expected_dim=1)
-            pscore_ = estimated_pscore
-        else:
-            check_array(array=pscore, name="pscore", expected_dim=1)
-            pscore_ = pscore
-        # tune hyperparameter if necessary
-        if not hasattr(self, "best_hyperparam"):
-            if self.tuning_method == "mse":
-                self.best_hyperparam = self._tune_hyperparam_with_mse(
-                    reward=reward,
-                    action=action,
-                    pscore=pscore_,
-                    action_dist=action_dist,
-                    estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-                    position=position,
-                )
-            elif self.tuning_method == "slope":
-                self.best_hyperparam = self._tune_hyperparam_with_slope(
-                    reward=reward,
-                    action=action,
-                    pscore=pscore_,
-                    action_dist=action_dist,
-                    estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-                    position=position,
-                )
-
-        return self.base_ope_estimator(self.best_hyperparam).estimate_interval(
-            reward=reward,
-            action=action,
-            position=position,
-            pscore=pscore_,
-            estimated_pscore=estimated_pscore,
-            action_dist=action_dist,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-            alpha=alpha,
-            n_bootstrap_samples=n_bootstrap_samples,
-            random_state=random_state,
-        )
+        pass
 
 
 class InverseProbabilityWeightingTuning(BaseOffPolicyEstimatorTuning):
@@ -404,7 +250,7 @@ class InverseProbabilityWeightingTuning(BaseOffPolicyEstimatorTuning):
 
     References
     ----------
-    Miroslav Dudík, Dumitru Erhan, John Langford, and Lihong Li.
+    Miroslav DudÃ­k, Dumitru Erhan, John Langford, and Lihong Li.
     "Doubly Robust Policy Evaluation and Optimization.", 2014.
 
     Yi Su, Maria Dimakopoulou, Akshay Krishnamurthy, and Miroslav Dudik.
@@ -463,32 +309,7 @@ class InverseProbabilityWeightingTuning(BaseOffPolicyEstimatorTuning):
             Estimated policy value of evaluation policy.
 
         """
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(array=action, name="action", expected_dim=1)
-        if self.use_estimated_pscore:
-            check_array(array=estimated_pscore, name="estimated_pscore", expected_dim=1)
-            pscore_ = estimated_pscore
-        else:
-            check_array(array=pscore, name="pscore", expected_dim=1)
-            pscore_ = pscore
-        check_ope_inputs(
-            action_dist=action_dist,
-            position=position,
-            action=action,
-            reward=reward,
-            pscore=pscore_,
-        )
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-
-        return super().estimate_policy_value_with_tuning(
-            reward=reward,
-            action=action,
-            position=position,
-            pscore=pscore_,
-            action_dist=action_dist,
-            estimated_pscore=estimated_pscore,
-        )
+        pass
 
     def estimate_interval(
         self,
@@ -545,35 +366,7 @@ class InverseProbabilityWeightingTuning(BaseOffPolicyEstimatorTuning):
             Dictionary storing the estimated mean and upper-lower confidence bounds.
 
         """
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(array=action, name="action", expected_dim=1)
-        if self.use_estimated_pscore:
-            check_array(array=estimated_pscore, name="estimated_pscore", expected_dim=1)
-            pscore_ = estimated_pscore
-        else:
-            check_array(array=pscore, name="pscore", expected_dim=1)
-            pscore_ = pscore
-        check_ope_inputs(
-            action_dist=action_dist,
-            position=position,
-            action=action,
-            reward=reward,
-            pscore=pscore_,
-        )
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-
-        return super().estimate_interval_with_tuning(
-            reward=reward,
-            action=action,
-            position=position,
-            pscore=pscore_,
-            estimated_pscore=estimated_pscore,
-            action_dist=action_dist,
-            alpha=alpha,
-            n_bootstrap_samples=n_bootstrap_samples,
-            random_state=random_state,
-        )
+        pass
 
 
 @dataclass
@@ -603,7 +396,7 @@ class DoublyRobustTuning(BaseOffPolicyEstimatorTuning):
 
     References
     ----------
-    Miroslav Dudík, Dumitru Erhan, John Langford, and Lihong Li.
+    Miroslav DudÃ­k, Dumitru Erhan, John Langford, and Lihong Li.
     "Doubly Robust Policy Evaluation and Optimization.", 2014.
 
     Yi Su, Maria Dimakopoulou, Akshay Krishnamurthy, and Miroslav Dudik.
@@ -667,39 +460,7 @@ class DoublyRobustTuning(BaseOffPolicyEstimatorTuning):
             Estimated policy value of evaluation policy.
 
         """
-        check_array(
-            array=estimated_rewards_by_reg_model,
-            name="estimated_rewards_by_reg_model",
-            expected_dim=3,
-        )
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(array=action, name="action", expected_dim=1)
-        if self.use_estimated_pscore:
-            check_array(array=estimated_pscore, name="estimated_pscore", expected_dim=1)
-            pscore_ = estimated_pscore
-        else:
-            check_array(array=pscore, name="pscore", expected_dim=1)
-            pscore_ = pscore
-        check_ope_inputs(
-            action_dist=action_dist,
-            position=position,
-            action=action,
-            reward=reward,
-            pscore=pscore_,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-        )
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-
-        return super().estimate_policy_value_with_tuning(
-            reward=reward,
-            action=action,
-            position=position,
-            pscore=pscore_,
-            estimated_pscore=estimated_pscore,
-            action_dist=action_dist,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-        )
+        pass
 
     def estimate_interval(
         self,
@@ -759,42 +520,7 @@ class DoublyRobustTuning(BaseOffPolicyEstimatorTuning):
             Dictionary storing the estimated mean and upper-lower confidence bounds.
 
         """
-        check_array(
-            array=estimated_rewards_by_reg_model,
-            name="estimated_rewards_by_reg_model",
-            expected_dim=3,
-        )
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(array=action, name="action", expected_dim=1)
-        if self.use_estimated_pscore:
-            check_array(array=estimated_pscore, name="estimated_pscore", expected_dim=1)
-            pscore_ = estimated_pscore
-        else:
-            check_array(array=pscore, name="pscore", expected_dim=1)
-            pscore_ = pscore
-        check_ope_inputs(
-            action_dist=action_dist,
-            position=position,
-            action=action,
-            reward=reward,
-            pscore=pscore_,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-        )
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-
-        return super().estimate_interval_with_tuning(
-            reward=reward,
-            action=action,
-            position=position,
-            pscore=pscore_,
-            estimated_pscore=estimated_pscore,
-            action_dist=action_dist,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-            alpha=alpha,
-            n_bootstrap_samples=n_bootstrap_samples,
-            random_state=random_state,
-        )
+        pass
 
 
 @dataclass
@@ -824,10 +550,10 @@ class SwitchDoublyRobustTuning(BaseOffPolicyEstimatorTuning):
 
     References
     ----------
-    Miroslav Dudík, Dumitru Erhan, John Langford, and Lihong Li.
+    Miroslav DudÃ­k, Dumitru Erhan, John Langford, and Lihong Li.
     "Doubly Robust Policy Evaluation and Optimization.", 2014.
 
-    Yu-Xiang Wang, Alekh Agarwal, and Miroslav Dudík.
+    Yu-Xiang Wang, Alekh Agarwal, and Miroslav DudÃ­k.
     "Optimal and Adaptive Off-policy Evaluation in Contextual Bandits", 2016.
 
     """
@@ -887,39 +613,7 @@ class SwitchDoublyRobustTuning(BaseOffPolicyEstimatorTuning):
             Estimated policy value of evaluation policy.
 
         """
-        check_array(
-            array=estimated_rewards_by_reg_model,
-            name="estimated_rewards_by_reg_model",
-            expected_dim=3,
-        )
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(array=action, name="action", expected_dim=1)
-        if self.use_estimated_pscore:
-            check_array(array=estimated_pscore, name="estimated_pscore", expected_dim=1)
-            pscore_ = estimated_pscore
-        else:
-            check_array(array=pscore, name="pscore", expected_dim=1)
-            pscore_ = pscore
-        check_ope_inputs(
-            action_dist=action_dist,
-            position=position,
-            action=action,
-            reward=reward,
-            pscore=pscore_,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-        )
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-
-        return super().estimate_policy_value_with_tuning(
-            reward=reward,
-            action=action,
-            position=position,
-            pscore=pscore_,
-            estimated_pscore=estimated_pscore,
-            action_dist=action_dist,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-        )
+        pass
 
     def estimate_interval(
         self,
@@ -979,42 +673,7 @@ class SwitchDoublyRobustTuning(BaseOffPolicyEstimatorTuning):
             Dictionary storing the estimated mean and upper-lower confidence bounds.
 
         """
-        check_array(
-            array=estimated_rewards_by_reg_model,
-            name="estimated_rewards_by_reg_model",
-            expected_dim=3,
-        )
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(array=action, name="action", expected_dim=1)
-        if self.use_estimated_pscore:
-            check_array(array=estimated_pscore, name="estimated_pscore", expected_dim=1)
-            pscore_ = estimated_pscore
-        else:
-            check_array(array=pscore, name="pscore", expected_dim=1)
-            pscore_ = pscore
-        check_ope_inputs(
-            action_dist=action_dist,
-            position=position,
-            action=action,
-            reward=reward,
-            pscore=pscore_,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-        )
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-
-        return super().estimate_interval_with_tuning(
-            reward=reward,
-            action=action,
-            position=position,
-            pscore=pscore_,
-            estimated_pscore=estimated_pscore,
-            action_dist=action_dist,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-            alpha=alpha,
-            n_bootstrap_samples=n_bootstrap_samples,
-            random_state=random_state,
-        )
+        pass
 
 
 @dataclass
@@ -1044,7 +703,7 @@ class DoublyRobustWithShrinkageTuning(BaseOffPolicyEstimatorTuning):
 
     References
     ----------
-    Miroslav Dudík, Dumitru Erhan, John Langford, and Lihong Li.
+    Miroslav DudÃ­k, Dumitru Erhan, John Langford, and Lihong Li.
     "Doubly Robust Policy Evaluation and Optimization.", 2014.
 
     Yi Su, Maria Dimakopoulou, Akshay Krishnamurthy, and Miroslav Dudik.
@@ -1107,39 +766,7 @@ class DoublyRobustWithShrinkageTuning(BaseOffPolicyEstimatorTuning):
             Estimated policy value of evaluation policy.
 
         """
-        check_array(
-            array=estimated_rewards_by_reg_model,
-            name="estimated_rewards_by_reg_model",
-            expected_dim=3,
-        )
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(array=action, name="action", expected_dim=1)
-        if self.use_estimated_pscore:
-            check_array(array=estimated_pscore, name="estimated_pscore", expected_dim=1)
-            pscore_ = estimated_pscore
-        else:
-            check_array(array=pscore, name="pscore", expected_dim=1)
-            pscore_ = pscore
-        check_ope_inputs(
-            action_dist=action_dist,
-            position=position,
-            action=action,
-            reward=reward,
-            pscore=pscore_,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-        )
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-
-        return super().estimate_policy_value_with_tuning(
-            reward=reward,
-            action=action,
-            position=position,
-            pscore=pscore_,
-            estimated_pscore=estimated_pscore,
-            action_dist=action_dist,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-        )
+        pass
 
     def estimate_interval(
         self,
@@ -1199,42 +826,7 @@ class DoublyRobustWithShrinkageTuning(BaseOffPolicyEstimatorTuning):
             Dictionary storing the estimated mean and upper-lower confidence bounds.
 
         """
-        check_array(
-            array=estimated_rewards_by_reg_model,
-            name="estimated_rewards_by_reg_model",
-            expected_dim=3,
-        )
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(array=action, name="action", expected_dim=1)
-        if self.use_estimated_pscore:
-            check_array(array=estimated_pscore, name="estimated_pscore", expected_dim=1)
-            pscore_ = estimated_pscore
-        else:
-            check_array(array=pscore, name="pscore", expected_dim=1)
-            pscore_ = pscore
-        check_ope_inputs(
-            action_dist=action_dist,
-            position=position,
-            action=action,
-            reward=reward,
-            pscore=pscore_,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-        )
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-
-        return super().estimate_interval_with_tuning(
-            reward=reward,
-            action=action,
-            position=position,
-            pscore=pscore_,
-            estimated_pscore=estimated_pscore,
-            action_dist=action_dist,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-            alpha=alpha,
-            n_bootstrap_samples=n_bootstrap_samples,
-            random_state=random_state,
-        )
+        pass
 
 
 class SubGaussianInverseProbabilityWeightingTuning(BaseOffPolicyEstimatorTuning):
@@ -1270,7 +862,7 @@ class SubGaussianInverseProbabilityWeightingTuning(BaseOffPolicyEstimatorTuning)
 
     References
     ----------
-    Miroslav Dudík, Dumitru Erhan, John Langford, and Lihong Li.
+    Miroslav DudÃ­k, Dumitru Erhan, John Langford, and Lihong Li.
     "Doubly Robust Policy Evaluation and Optimization.", 2014.
 
     Yi Su, Maria Dimakopoulou, Akshay Krishnamurthy, and Miroslav Dudik.
@@ -1332,31 +924,7 @@ class SubGaussianInverseProbabilityWeightingTuning(BaseOffPolicyEstimatorTuning)
             Estimated policy value of evaluation policy.
 
         """
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(array=action, name="action", expected_dim=1)
-        if self.use_estimated_pscore:
-            check_array(array=estimated_pscore, name="estimated_pscore", expected_dim=1)
-            pscore_ = estimated_pscore
-        else:
-            check_array(array=pscore, name="pscore", expected_dim=1)
-            pscore_ = pscore
-        check_ope_inputs(
-            action_dist=action_dist,
-            position=position,
-            action=action,
-            reward=reward,
-            pscore=pscore_,
-        )
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-
-        return super().estimate_policy_value_with_tuning(
-            reward=reward,
-            action=action,
-            position=position,
-            pscore=pscore_,
-            action_dist=action_dist,
-        )
+        pass
 
     def estimate_interval(
         self,
@@ -1412,34 +980,7 @@ class SubGaussianInverseProbabilityWeightingTuning(BaseOffPolicyEstimatorTuning)
             Dictionary storing the estimated mean and upper-lower confidence bounds.
 
         """
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(array=action, name="action", expected_dim=1)
-        if self.use_estimated_pscore:
-            check_array(array=estimated_pscore, name="estimated_pscore", expected_dim=1)
-            pscore_ = estimated_pscore
-        else:
-            check_array(array=pscore, name="pscore", expected_dim=1)
-            pscore_ = pscore
-        check_ope_inputs(
-            action_dist=action_dist,
-            position=position,
-            action=action,
-            reward=reward,
-            pscore=pscore_,
-        )
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-
-        return super().estimate_interval_with_tuning(
-            reward=reward,
-            action=action,
-            position=position,
-            pscore=pscore_,
-            action_dist=action_dist,
-            alpha=alpha,
-            n_bootstrap_samples=n_bootstrap_samples,
-            random_state=random_state,
-        )
+        pass
 
 
 @dataclass
@@ -1469,7 +1010,7 @@ class SubGaussianDoublyRobustTuning(BaseOffPolicyEstimatorTuning):
 
     References
     ----------
-    Miroslav Dudík, Dumitru Erhan, John Langford, and Lihong Li.
+    Miroslav DudÃ­k, Dumitru Erhan, John Langford, and Lihong Li.
     "Doubly Robust Policy Evaluation and Optimization.", 2014.
 
     Yi Su, Maria Dimakopoulou, Akshay Krishnamurthy, and Miroslav Dudik.
@@ -1535,38 +1076,7 @@ class SubGaussianDoublyRobustTuning(BaseOffPolicyEstimatorTuning):
             Estimated policy value of evaluation policy.
 
         """
-        check_array(
-            array=estimated_rewards_by_reg_model,
-            name="estimated_rewards_by_reg_model",
-            expected_dim=3,
-        )
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(array=action, name="action", expected_dim=1)
-        if self.use_estimated_pscore:
-            check_array(array=estimated_pscore, name="estimated_pscore", expected_dim=1)
-            pscore_ = estimated_pscore
-        else:
-            check_array(array=pscore, name="pscore", expected_dim=1)
-            pscore_ = pscore
-        check_ope_inputs(
-            action_dist=action_dist,
-            position=position,
-            action=action,
-            reward=reward,
-            pscore=pscore_,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-        )
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-
-        return super().estimate_policy_value_with_tuning(
-            reward=reward,
-            action=action,
-            position=position,
-            pscore=pscore_,
-            action_dist=action_dist,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-        )
+        pass
 
     def estimate_interval(
         self,
@@ -1626,38 +1136,4 @@ class SubGaussianDoublyRobustTuning(BaseOffPolicyEstimatorTuning):
             Dictionary storing the estimated mean and upper-lower confidence bounds.
 
         """
-        check_array(
-            array=estimated_rewards_by_reg_model,
-            name="estimated_rewards_by_reg_model",
-            expected_dim=3,
-        )
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(array=action, name="action", expected_dim=1)
-        if self.use_estimated_pscore:
-            check_array(array=estimated_pscore, name="estimated_pscore", expected_dim=1)
-            pscore_ = estimated_pscore
-        else:
-            check_array(array=pscore, name="pscore", expected_dim=1)
-            pscore_ = pscore
-        check_ope_inputs(
-            action_dist=action_dist,
-            position=position,
-            action=action,
-            reward=reward,
-            pscore=pscore_,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-        )
-        if position is None:
-            position = np.zeros(action_dist.shape[0], dtype=int)
-
-        return super().estimate_interval_with_tuning(
-            reward=reward,
-            action=action,
-            position=position,
-            pscore=pscore_,
-            action_dist=action_dist,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-            alpha=alpha,
-            n_bootstrap_samples=n_bootstrap_samples,
-            random_state=random_state,
-        )
+        pass

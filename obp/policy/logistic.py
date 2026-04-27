@@ -319,18 +319,11 @@ class MiniBatchLogisticRegression:
 
     def loss(self, w: np.ndarray, *args) -> float:
         """Calculate loss function."""
-        X, y = args
-        return (
-            0.5 * (self._q * (w - self._m)).dot(w - self._m)
-            + np.log(1 + np.exp(-y * w.dot(X.T))).sum()
-        )
+        pass
 
     def grad(self, w: np.ndarray, *args) -> np.ndarray:
         """Calculate gradient."""
-        X, y = args
-        return self._q * (w - self._m) + (-1) * (
-            ((y * X.T) / (1.0 + np.exp(y * w.dot(X.T)))).T
-        ).sum(axis=0)
+        pass
 
     def sample(self) -> np.ndarray:
         """Sample coefficient vector from the prior distribution."""

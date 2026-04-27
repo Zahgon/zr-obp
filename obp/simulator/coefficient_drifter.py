@@ -86,39 +86,7 @@ class CoefficientDrifter:
             self.update_coef()
 
     def update_coef(self) -> None:
-        if self.base_context_coef is None:
-            (
-                self.base_context_coef,
-                self.base_action_coef,
-                self.base_context_action_coef,
-            ) = sample_random_uniform_coefficients(
-                self.effective_dim_action_context,
-                self.effective_dim_context,
-                self.random_,
-            )
-
-        if len(self.context_coefs) == 0:
-            self.context_coefs.append(self.base_context_coef)
-            self.action_coefs.append(self.base_action_coef)
-            self.context_action_coefs.append(self.base_context_action_coef)
-
-        if self.seasonal and len(self.context_coefs) == 2:
-            self.context_coefs.rotate()
-            self.action_coefs.rotate()
-            self.context_action_coefs.rotate()
-        else:
-            (
-                tmp_context_coef,
-                tmp_action_coef,
-                tmp_action_context_coef,
-            ) = sample_random_uniform_coefficients(
-                self.effective_dim_action_context,
-                self.effective_dim_context,
-                self.random_,
-            )
-            self.context_coefs.append(tmp_context_coef)
-            self.action_coefs.append(tmp_action_coef)
-            self.context_action_coefs.append(tmp_action_context_coef)
+        pass
 
     def get_coefficients(
         self,
@@ -127,54 +95,7 @@ class CoefficientDrifter:
         effective_dim_action_context: int = None,
         **kwargs,
     ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-        if effective_dim_action_context and effective_dim_context:
-            eff_dim_not_set = (
-                not self.effective_dim_action_context and not self.effective_dim_context
-            )
-            eff_dim_equal = (
-                self.effective_dim_action_context == effective_dim_action_context
-                and self.effective_dim_context == effective_dim_context
-            )
-            if eff_dim_not_set or eff_dim_equal:
-                self.effective_dim_action_context = effective_dim_action_context
-                self.effective_dim_context = effective_dim_context
-            else:
-                raise RuntimeError("Trying to change the effective dimensions")
-
-        if len(self.context_coefs) == 0:
-            self.update_coef()
-
-        required_rounds = n_rounds
-        context_coefs = []
-        action_coefs = []
-        context_action_coefs = []
-
-        while required_rounds > 0:
-            if required_rounds >= self.available_rounds:
-                self.append_current_coefs(
-                    context_coefs,
-                    action_coefs,
-                    context_action_coefs,
-                    rounds=self.available_rounds,
-                )
-                required_rounds -= self.available_rounds
-                self.update_coef()
-                self.available_rounds = self.drift_interval
-            else:
-                self.append_current_coefs(
-                    context_coefs,
-                    action_coefs,
-                    context_action_coefs,
-                    rounds=required_rounds,
-                )
-                self.available_rounds -= required_rounds
-                required_rounds = 0
-
-        return (
-            np.vstack(context_coefs),
-            np.vstack(action_coefs),
-            np.vstack(context_action_coefs),
-        )
+        pass
 
     def append_current_coefs(
         self,
@@ -183,58 +104,7 @@ class CoefficientDrifter:
         context_action_coefs: List[np.ndarray],
         rounds: int,
     ) -> None:
-        shift_start = self.available_rounds - self.transition_period
-
-        transition_steps = np.arange(start=1, stop=self.transition_period + 1)
-        if shift_start >= 0:
-            transition_steps = np.pad(transition_steps, pad_width=[(shift_start, 0)])
-        if shift_start < 0:
-            transition_steps = transition_steps[-shift_start:]
-
-        shift_remainder = self.available_rounds - rounds
-        if shift_remainder > 0:
-            transition_steps = transition_steps[shift_remainder:]
-
-        weights = transition_steps / (self.transition_period + 1)
-
-        if self.transition_type == "weighted_sampled":
-            weights = self.random_.binomial(n=1, p=weights)
-
-        context_coefs.append(
-            self.compute_weighted_coefs(
-                self.context_coefs, self.base_context_coef, rounds, weights
-            )
-        )
-        action_coefs.append(
-            self.compute_weighted_coefs(
-                self.action_coefs, self.base_action_coef, rounds, weights
-            )
-        )
-        context_action_coefs.append(
-            self.compute_weighted_coefs(
-                self.context_action_coefs,
-                self.base_context_action_coef,
-                rounds,
-                weights,
-            )
-        )
+        pass
 
     def compute_weighted_coefs(self, coefs, base_coef, rounds, weights):
-        base_coef = self.base_coefficient_weight * base_coef
-
-        A = np.tile(coefs[0], [rounds] + [1 for _ in coefs[0].shape])
-        B = np.tile(coefs[1], [rounds] + [1 for _ in coefs[1].shape])
-        coefs = (
-            base_coef
-            + A
-            * np.expand_dims(
-                (1 - self.base_coefficient_weight) * (1 - weights),
-                list(range(1, len(A.shape))),
-            )
-            + B
-            * np.expand_dims(
-                (1 - self.base_coefficient_weight) * weights,
-                list(range(1, len(B.shape))),
-            )
-        )
-        return coefs
+        pass

@@ -312,28 +312,14 @@ class SyntheticSlateBanditDataset(BaseBanditDataset):
         len_list,
     ) -> np.ndarray:
         """Obtain an action interaction weight matrix for standard decay reward structure (symmetric matrix)"""
-        action_interaction_weight_matrix = np.identity(len_list)
-        for pos_ in np.arange(len_list):
-            action_interaction_weight_matrix[:, pos_] = -self.decay_function(
-                np.abs(np.arange(len_list) - pos_)
-            )
-            action_interaction_weight_matrix[pos_, pos_] = 0
-        return action_interaction_weight_matrix
+        pass
 
     def obtain_cascade_decay_action_interaction_weight_matrix(
         self,
         len_list,
     ) -> np.ndarray:
         """Obtain an action interaction weight matrix for cascade decay reward structure (upper triangular matrix)"""
-        action_interaction_weight_matrix = np.identity(len_list)
-        for pos_ in np.arange(len_list):
-            action_interaction_weight_matrix[:, pos_] = -self.decay_function(
-                np.abs(np.arange(len_list) - pos_)
-            )
-            for pos_2 in np.arange(len_list):
-                if pos_ <= pos_2:
-                    action_interaction_weight_matrix[pos_2, pos_] = 0
-        return action_interaction_weight_matrix
+        pass
 
     def _calc_pscore_given_policy_logit(
         self, all_slate_actions: np.ndarray, policy_logit_i_: np.ndarray
@@ -393,26 +379,7 @@ class SyntheticSlateBanditDataset(BaseBanditDataset):
             Propensity scores of all slate actions.
 
         """
-        n_actions = len(all_slate_actions)
-        unique_action_set_2d = np.tile(np.arange(self.n_unique_action), (n_actions, 1))
-        pscores = np.ones(n_actions)
-        for pos_ in np.arange(self.len_list):
-            action_index = np.where(
-                unique_action_set_2d == all_slate_actions[:, pos_][:, np.newaxis]
-            )[1]
-            score_ = policy_softmax_i_[unique_action_set_2d]
-            pscores *= np.divide(score_, score_.sum(axis=1, keepdims=True))[
-                np.arange(n_actions), action_index
-            ]
-            # delete actions
-            if pos_ + 1 != self.len_list:
-                mask = np.ones((n_actions, self.n_unique_action - pos_))
-                mask[np.arange(n_actions), action_index] = 0
-                unique_action_set_2d = unique_action_set_2d[mask.astype(bool)].reshape(
-                    (-1, self.n_unique_action - pos_ - 1)
-                )
-
-        return pscores
+        pass
 
     def obtain_pscore_given_evaluation_policy_logit(
         self,
@@ -442,95 +409,7 @@ class SyntheticSlateBanditDataset(BaseBanditDataset):
             When `n_actions` and `len_list` are large, `clip_logit_value`=None can lead to a long computation time.
 
         """
-        check_array(array=action, name="action", expected_dim=1)
-        check_array(
-            array=evaluation_policy_logit_,
-            name="evaluation_policy_logit_",
-            expected_dim=2,
-        )
-        if (
-            len(action) / self.len_list != len(evaluation_policy_logit_)
-            or evaluation_policy_logit_.shape[1] != self.n_unique_action
-        ):
-            raise ValueError(
-                "the shape of `action` and `evaluation_policy_logit_` must be (n_rounds * len_list, )"
-                "and (n_rounds, n_unique_action) respectively"
-            )
-
-        n_rounds = action.reshape((-1, self.len_list)).shape[0]
-        pscore_cascade = np.zeros(n_rounds * self.len_list)
-        pscore = np.zeros(n_rounds * self.len_list)
-        if return_pscore_item_position:
-            pscore_item_position = np.zeros(n_rounds * self.len_list)
-            if not self.is_factorizable:
-                enumerated_slate_actions = [
-                    _
-                    for _ in permutations(
-                        np.arange(self.n_unique_action), self.len_list
-                    )
-                ]
-                enumerated_slate_actions = np.array(enumerated_slate_actions)
-        else:
-            pscore_item_position = None
-        if return_pscore_item_position and clip_logit_value is not None:
-            check_scalar(
-                clip_logit_value,
-                name="clip_logit_value",
-                target_type=(float),
-                max_val=700.0,
-            )
-            evaluation_policy_softmax_ = np.exp(
-                np.minimum(evaluation_policy_logit_, clip_logit_value)
-            )
-        for i in tqdm(
-            np.arange(n_rounds),
-            desc="[obtain_pscore_given_evaluation_policy_logit]",
-            total=n_rounds,
-        ):
-            unique_action_set = np.arange(self.n_unique_action)
-            score_ = softmax(evaluation_policy_logit_[i : i + 1])[0]
-            pscore_i = 1.0
-            for pos_ in np.arange(self.len_list):
-                action_ = action[i * self.len_list + pos_]
-                action_index_ = np.where(unique_action_set == action_)[0][0]
-                # calculate joint pscore
-                pscore_i *= score_[action_index_]
-                pscore_cascade[i * self.len_list + pos_] = pscore_i
-                # update the pscore given the remaining items for nonfactorizable policy
-                if not self.is_factorizable and pos_ != self.len_list - 1:
-                    unique_action_set = np.delete(
-                        unique_action_set, unique_action_set == action_
-                    )
-                    score_ = softmax(
-                        evaluation_policy_logit_[i : i + 1, unique_action_set]
-                    )[0]
-                # calculate pscore_item_position
-                if return_pscore_item_position:
-                    if pos_ == 0:
-                        pscore_item_pos_i_l = pscore_i
-                    elif self.is_factorizable:
-                        pscore_item_pos_i_l = score_[action_index_]
-                    else:
-                        if isinstance(clip_logit_value, float):
-                            pscores = self._calc_pscore_given_policy_softmax(
-                                all_slate_actions=enumerated_slate_actions,
-                                policy_softmax_i_=evaluation_policy_softmax_[i],
-                            )
-                        else:
-                            pscores = self._calc_pscore_given_policy_logit(
-                                all_slate_actions=enumerated_slate_actions,
-                                policy_logit_i_=evaluation_policy_logit_[i],
-                            )
-                        pscore_item_pos_i_l = pscores[
-                            enumerated_slate_actions[:, pos_] == action_
-                        ].sum()
-                    pscore_item_position[i * self.len_list + pos_] = pscore_item_pos_i_l
-            # impute joint pscore
-            start_idx = i * self.len_list
-            end_idx = start_idx + self.len_list
-            pscore[start_idx:end_idx] = pscore_i
-
-        return pscore, pscore_item_position, pscore_cascade
+        pass
 
     def sample_action_and_obtain_pscore(
         self,
@@ -578,87 +457,7 @@ class SyntheticSlateBanditDataset(BaseBanditDataset):
             i.e., :math:`\\pi(a_{i,1}, a_{i,2}, \\ldots, a_{i,l} | x_{i} )`.
 
         """
-        action = np.zeros(n_rounds * self.len_list, dtype=int)
-        pscore_cascade = np.zeros(n_rounds * self.len_list)
-        pscore = np.zeros(n_rounds * self.len_list)
-        if return_pscore_item_position:
-            pscore_item_position = np.zeros(n_rounds * self.len_list)
-            if not self.is_factorizable and self.behavior_policy_function is not None:
-                enumerated_slate_actions = [
-                    _
-                    for _ in permutations(
-                        np.arange(self.n_unique_action), self.len_list
-                    )
-                ]
-                enumerated_slate_actions = np.array(enumerated_slate_actions)
-        else:
-            pscore_item_position = None
-        if return_pscore_item_position and clip_logit_value is not None:
-            check_scalar(
-                clip_logit_value,
-                name="clip_logit_value",
-                target_type=(float),
-                max_val=700.0,
-            )
-            behavior_policy_softmax_ = np.exp(
-                np.minimum(behavior_policy_logit_, clip_logit_value)
-            )
-        for i in tqdm(
-            np.arange(n_rounds),
-            desc="[sample_action_and_obtain_pscore]",
-            total=n_rounds,
-        ):
-            unique_action_set = np.arange(self.n_unique_action)
-            score_ = softmax(behavior_policy_logit_[i : i + 1, unique_action_set])[0]
-            pscore_i = 1.0
-            for pos_ in np.arange(self.len_list):
-                sampled_action = self.random_.choice(
-                    unique_action_set, p=score_, replace=False
-                )
-                action[i * self.len_list + pos_] = sampled_action
-                sampled_action_index = np.where(unique_action_set == sampled_action)[0][
-                    0
-                ]
-                # calculate joint pscore
-                pscore_i *= score_[sampled_action_index]
-                pscore_cascade[i * self.len_list + pos_] = pscore_i
-                # update the pscore given the remaining items for nonfactorizable behavior policy
-                if not self.is_factorizable and pos_ != self.len_list - 1:
-                    unique_action_set = np.delete(
-                        unique_action_set, unique_action_set == sampled_action
-                    )
-                    score_ = softmax(
-                        behavior_policy_logit_[i : i + 1, unique_action_set]
-                    )[0]
-                # calculate pscore_item_position
-                if return_pscore_item_position:
-                    if self.behavior_policy_function is None:  # uniform random
-                        pscore_item_pos_i_l = 1 / self.n_unique_action
-                    elif self.is_factorizable:
-                        pscore_item_pos_i_l = score_[sampled_action_index]
-                    elif pos_ == 0:
-                        pscore_item_pos_i_l = pscore_i
-                    else:
-                        if isinstance(clip_logit_value, float):
-                            pscores = self._calc_pscore_given_policy_softmax(
-                                all_slate_actions=enumerated_slate_actions,
-                                policy_softmax_i_=behavior_policy_softmax_[i],
-                            )
-                        else:
-                            pscores = self._calc_pscore_given_policy_logit(
-                                all_slate_actions=enumerated_slate_actions,
-                                policy_logit_i_=behavior_policy_logit_[i],
-                            )
-                        pscore_item_pos_i_l = pscores[
-                            enumerated_slate_actions[:, pos_] == sampled_action
-                        ].sum()
-                    pscore_item_position[i * self.len_list + pos_] = pscore_item_pos_i_l
-            # impute joint pscore
-            start_idx = i * self.len_list
-            end_idx = start_idx + self.len_list
-            pscore[start_idx:end_idx] = pscore_i
-
-        return action, pscore_cascade, pscore, pscore_item_position
+        pass
 
     def sample_contextfree_expected_reward(
         self, random_state: Optional[int] = None
@@ -755,89 +554,7 @@ class SyntheticSlateBanditDataset(BaseBanditDataset):
             Synthesized slate logged bandit dataset.
 
         """
-        check_scalar(n_rounds, "n_rounds", int, min_val=1)
-        context = self.random_.normal(size=(n_rounds, self.dim_context))
-        # sample actions for each round based on the behavior policy
-        if self.behavior_policy_function is None:
-            behavior_policy_logit_ = np.tile(
-                self.uniform_behavior_policy, (n_rounds, 1)
-            )
-        else:
-            behavior_policy_logit_ = self.behavior_policy_function(
-                context=context,
-                action_context=self.action_context,
-                random_state=self.random_state,
-            )
-        # check the shape of behavior_policy_logit_
-        if not (
-            isinstance(behavior_policy_logit_, np.ndarray)
-            and behavior_policy_logit_.shape == (n_rounds, self.n_unique_action)
-        ):
-            raise ValueError("`behavior_policy_logit_` has an invalid shape")
-        # sample actions and calculate the three variants of the propensity scores
-        (
-            action,
-            pscore_cascade,
-            pscore,
-            pscore_item_position,
-        ) = self.sample_action_and_obtain_pscore(
-            behavior_policy_logit_=behavior_policy_logit_,
-            n_rounds=n_rounds,
-            return_pscore_item_position=return_pscore_item_position,
-            clip_logit_value=clip_logit_value,
-        )
-        # sample expected reward factual
-        if self.base_reward_function is None:
-            expected_reward = self.sample_contextfree_expected_reward(
-                random_state=self.random_state
-            )
-            expected_reward_tile = np.tile(expected_reward, (n_rounds, 1, 1))
-            # action_2d: array-like, shape (n_rounds, len_list)
-            action_2d = action.reshape((n_rounds, self.len_list))
-            # expected_reward_factual: array-like, shape (n_rounds, len_list)
-            expected_reward_factual = np.array(
-                [
-                    expected_reward_tile[np.arange(n_rounds), action_2d[:, pos_], pos_]
-                    for pos_ in np.arange(self.len_list)
-                ]
-            ).T
-        else:
-            expected_reward_factual = self.reward_function(
-                context=context,
-                action_context=self.action_context,
-                action=action,
-                action_interaction_weight_matrix=self.action_interaction_weight_matrix,
-                base_reward_function=self.base_reward_function,
-                reward_type=self.reward_type,
-                reward_structure=self.reward_structure,
-                len_list=self.len_list,
-                random_state=self.random_state,
-            )
-        # check the shape of expected_reward_factual
-        if not (
-            isinstance(expected_reward_factual, np.ndarray)
-            and expected_reward_factual.shape == (n_rounds, self.len_list)
-        ):
-            raise ValueError("`expected_reward_factual` has an invalid shape")
-        # sample reward
-        reward = self.sample_reward_given_expected_reward(
-            expected_reward_factual=expected_reward_factual
-        )
-
-        return dict(
-            n_rounds=n_rounds,
-            n_unique_action=self.n_unique_action,
-            slate_id=np.repeat(np.arange(n_rounds), self.len_list),
-            context=context,
-            action_context=self.action_context,
-            action=action,
-            position=np.tile(np.arange(self.len_list), n_rounds),
-            reward=reward.reshape(action.shape[0]),
-            expected_reward_factual=expected_reward_factual.reshape(action.shape[0]),
-            pscore_cascade=pscore_cascade,
-            pscore=pscore,
-            pscore_item_position=pscore_item_position,
-        )
+        pass
 
     def calc_on_policy_policy_value(
         self, reward: np.ndarray, slate_id: np.ndarray
@@ -858,14 +575,7 @@ class SyntheticSlateBanditDataset(BaseBanditDataset):
             The on-policy policy value estimate of the behavior policy.
 
         """
-        check_array(array=slate_id, name="slate_id", expected_dim=1)
-        check_array(array=reward, name="reward", expected_dim=1)
-        if reward.shape[0] != slate_id.shape[0]:
-            raise ValueError(
-                "Expected `reward.shape[0] == slate_id.shape[0]`, but found it False"
-            )
-
-        return reward.sum() / np.unique(slate_id).shape[0]
+        pass
 
     def calc_ground_truth_policy_value(
         self,
@@ -1064,86 +774,7 @@ class SyntheticSlateBanditDataset(BaseBanditDataset):
             i.e., :math:`\\pi(a_{i,1}, a_{i,2}, \\ldots, a_{i,l} | x_{i} )`.
 
         """
-        check_array(array=context, name="context", expected_dim=2)
-        if evaluation_policy_type not in ["optimal", "anti-optimal", "random"]:
-            raise ValueError(
-                f"`evaluation_policy_type` must be 'optimal', 'anti-optimal', or 'random', but {evaluation_policy_type} is given"
-            )
-
-        # [Caution]: OverflowError raises when integer division result is too large for a float
-        if self.is_factorizable:
-            random_pscore_cascade = (
-                (np.ones((context.shape[0], self.len_list)) / self.n_unique_action)
-                .cumprod(axis=1)
-                .flatten()
-            )
-            random_pscore = np.ones(context.shape[0] * self.len_list) / (
-                self.n_unique_action**self.len_list
-            )
-        else:
-            random_pscore_cascade = (
-                1.0
-                / np.tile(
-                    np.arange(
-                        self.n_unique_action, self.n_unique_action - self.len_list, -1
-                    ),
-                    (context.shape[0], 1),
-                )
-                .cumprod(axis=1)
-                .flatten()
-            )
-            random_pscore = np.ones(context.shape[0] * self.len_list) / perm(
-                self.n_unique_action, self.len_list
-            )
-        random_pscore_item_position = (
-            np.ones(context.shape[0] * self.len_list) / self.n_unique_action
-        )
-        if evaluation_policy_type == "random":
-            return random_pscore, random_pscore_item_position, random_pscore_cascade
-
-        else:
-            # base_expected_reward: array-like, shape (n_rounds, n_unique_action)
-            base_expected_reward = self.base_reward_function(
-                context=context,
-                action_context=self.action_context,
-                random_state=self.random_state,
-            )
-            check_array(array=action, name="action", expected_dim=1)
-            if action.shape[0] != context.shape[0] * self.len_list:
-                raise ValueError(
-                    "Expected `action.shape[0] == context.shape[0] * self.len_list`,"
-                    "but found it False"
-                )
-            action_2d = action.reshape((context.shape[0], self.len_list))
-            if context.shape[0] != action_2d.shape[0]:
-                raise ValueError(
-                    "Expected `context.shape[0] == action_2d.shape[0]`, but found it False"
-                )
-
-            check_scalar(
-                epsilon, name="epsilon", target_type=(float), min_val=0.0, max_val=1.0
-            )
-            if evaluation_policy_type == "optimal":
-                sorted_actions = base_expected_reward.argsort(axis=1)[
-                    :, : self.len_list
-                ]
-            else:
-                sorted_actions = base_expected_reward.argsort(axis=1)[
-                    :, -self.len_list :
-                ]
-            (
-                pscore,
-                pscore_item_position,
-                pscore_cascade,
-            ) = self._calc_epsilon_greedy_pscore(
-                epsilon=epsilon,
-                action_2d=action_2d,
-                sorted_actions=sorted_actions,
-                random_pscore=random_pscore,
-                random_pscore_item_position=random_pscore_item_position,
-                random_pscore_cascade=random_pscore_cascade,
-            )
-        return pscore, pscore_item_position, pscore_cascade
+        pass
 
     def calc_evaluation_policy_action_dist(
         self,
@@ -1168,47 +799,7 @@ class SyntheticSlateBanditDataset(BaseBanditDataset):
             , i.e., :math:`\\pi_e(a_i(l) | x_i, a_i(1), \\ldots, a_i(l-1)) \\forall a_i(l) \\in \\mathcal{A}`.
 
         """
-        check_array(action, name="action", expected_dim=1)
-        check_array(
-            evaluation_policy_logit_, name="evaluation_policy_logit_", expected_dim=2
-        )
-        if evaluation_policy_logit_.shape[1] != self.n_unique_action:
-            raise ValueError(
-                "Expected `evaluation_policy_logit_.shape[1] == n_unique_action`, but found it False"
-            )
-        if len(action) != evaluation_policy_logit_.shape[0] * self.len_list:
-            raise ValueError(
-                "Expected `len(action) == evaluation_policy_logit_.shape[0] * len_list`, but found it False"
-            )
-        n_rounds = evaluation_policy_logit_.shape[0]
-
-        # (n_rounds * len_list, ) -> (n_rounds, len_list)
-        action = action.reshape((n_rounds, self.len_list))
-        # (n_rounds, n_unique_action) -> (n_rounds, len_list, n_unique_action)
-        evaluation_policy_logit_ = np.array(
-            [
-                [evaluation_policy_logit_[i] for _ in range(self.len_list)]
-                for i in range(n_rounds)
-            ]
-        )
-        # calculate action probabilities for all the counterfactual actions at the position
-        # (n_rounds, len_list, n_unique_action)
-        evaluation_policy_action_dist = []
-        for i in range(n_rounds):
-            if not self.is_factorizable:
-                for pos_ in range(self.len_list - 1):
-                    action_ = action[i][pos_]
-                    # mask action choice probability of the previously chosen action
-                    # to avoid overflow in softmax function, set -1e4 instead of -np.inf
-                    # (make action choice probability 0 for the previously chosen action by softmax)
-                    evaluation_policy_logit_[i, pos_ + 1 :, action_] = -1e4
-            # (len_list, n_unique_action)
-            evaluation_policy_action_dist.append(softmax(evaluation_policy_logit_[i]))
-        # (n_rounds, len_list, n_unique_action) -> (n_rounds * len_list * n_unique_action, )
-        evaluation_policy_action_dist = np.array(
-            evaluation_policy_action_dist
-        ).flatten()
-        return evaluation_policy_action_dist
+        pass
 
     def _calc_epsilon_greedy_pscore(
         self,
@@ -1258,32 +849,7 @@ class SyntheticSlateBanditDataset(BaseBanditDataset):
             i.e., :math:`\\pi(a_{i,1}, a_{i,2}, \\ldots, a_{i,l} | x_{i} )`.
 
         """
-        check_array(array=action_2d, name="action_2d", expected_dim=2)
-        if not self.is_factorizable and set(
-            [np.unique(x).shape[0] for x in action_2d]
-        ) != set([self.len_list]):
-            raise ValueError(
-                "when `is_factorizable`=False, actions observed within each slate must be unique"
-            )
-        if self.is_factorizable:
-            action_match_flg = (
-                np.tile(sorted_actions[:, 0], (action_2d.shape[1], 1)).T == action_2d
-            )
-        else:
-            action_match_flg = sorted_actions == action_2d
-        pscore_flg = np.repeat(action_match_flg.all(axis=1), self.len_list)
-        pscore_item_position_flg = action_match_flg.flatten()
-        pscore_cascade_flg = action_match_flg.cumprod(axis=1).flatten()
-        # calculate the three variants of the propensity scores based on the given epsilon value
-        pscore = pscore_flg * (1 - epsilon) + epsilon * random_pscore
-        pscore_item_position = (
-            pscore_item_position_flg * (1 - epsilon)
-            + epsilon * random_pscore_item_position
-        )
-        pscore_cascade = (
-            pscore_cascade_flg * (1 - epsilon) + epsilon * random_pscore_cascade
-        )
-        return pscore, pscore_item_position, pscore_cascade
+        pass
 
 
 def generate_symmetric_matrix(n_unique_action: int, random_state: int) -> np.ndarray:
@@ -1531,9 +1097,7 @@ def exponential_decay_function(distance: np.ndarray) -> np.ndarray:
         Distance between two slots.
 
     """
-    check_array(array=distance, name="distance", expected_dim=1)
-
-    return np.exp(-distance)
+    pass
 
 
 def inverse_decay_function(distance: np.ndarray) -> np.ndarray:
@@ -1545,6 +1109,4 @@ def inverse_decay_function(distance: np.ndarray) -> np.ndarray:
         Distance between two slots.
 
     """
-    check_array(array=distance, name="distance", expected_dim=1)
-
-    return 1 / (distance + 1)
+    pass

@@ -149,7 +149,7 @@ class MultiClassToBanditReduction(BaseBanditDataset):
 
     References
     ------------
-    Miroslav Dudík, Dumitru Erhan, John Langford, and Lihong Li.
+    Miroslav DudÃ­k, Dumitru Erhan, John Langford, and Lihong Li.
     "Doubly Robust Policy Evaluation and Optimization.", 2014.
 
     Noveen Sachdeva, Yi Su, and Thorsten Joachims.
@@ -188,17 +188,17 @@ class MultiClassToBanditReduction(BaseBanditDataset):
     @property
     def len_list(self) -> int:
         """Length of recommendation lists, slate size."""
-        return 1
+        pass
 
     @property
     def n_actions(self) -> int:
         """Number of actions (number of classes)."""
-        return np.unique(self.y).shape[0]
+        pass
 
     @property
     def n_rounds(self) -> int:
         """Number of samples in the original multi-class classification data."""
-        return self.y.shape[0]
+        pass
 
     def split_train_eval(
         self,
@@ -217,17 +217,7 @@ class MultiClassToBanditReduction(BaseBanditDataset):
             Controls the random seed in train-evaluation split.
 
         """
-        (
-            self.X_tr,
-            self.X_ev,
-            self.y_tr,
-            self.y_ev,
-            _,
-            self.y_full_ev,
-        ) = train_test_split(
-            self.X, self.y, self.y_full, test_size=eval_size, random_state=random_state
-        )
-        self.n_rounds_ev = self.X_ev.shape[0]
+        pass
 
     def obtain_batch_bandit_feedback(
         self,
@@ -250,43 +240,7 @@ class MultiClassToBanditReduction(BaseBanditDataset):
             bandit_feedback is logged bandit data generated from a multi-class classification dataset.
 
         """
-        random_ = check_random_state(random_state)
-        # train a base ML classifier
-        base_clf_b = clone(self.base_classifier_b)
-        base_clf_b.fit(X=self.X_tr, y=self.y_tr)
-        preds = base_clf_b.predict(self.X_ev).astype(int)
-        # construct a behavior policy
-        pi_b = np.zeros((self.n_rounds_ev, self.n_actions))
-        pi_b[:, :] = (1.0 - self.alpha_b) / self.n_actions
-        pi_b[np.arange(self.n_rounds_ev), preds] = (
-            self.alpha_b + (1.0 - self.alpha_b) / self.n_actions
-        )
-        if self.n_deficient_actions > 0:
-            deficient_actions = np.argsort(
-                random_.gumbel(size=(self.n_rounds_ev, self.n_actions)), axis=1
-            )[:, ::-1][:, : self.n_deficient_actions]
-            deficient_actions_idx = (
-                np.tile(np.arange(self.n_rounds_ev), (self.n_deficient_actions, 1)).T,
-                deficient_actions,
-            )
-            pi_b[deficient_actions_idx] = 0.0  # create some deficient actions
-            pi_b /= pi_b.sum(1)[
-                :, np.newaxis
-            ]  # re-normalize the probability distribution
-        # sample actions and factual rewards
-        actions = sample_action_fast(pi_b, random_state=random_state)
-        rewards = self.y_full_ev[np.arange(self.n_rounds_ev), actions]
-
-        return dict(
-            n_actions=self.n_actions,
-            n_rounds=self.n_rounds_ev,
-            context=self.X_ev,
-            action=actions,
-            reward=rewards,
-            position=None,  # position effect is not considered in classification data
-            pi_b=pi_b[:, :, np.newaxis],
-            pscore=pi_b[np.arange(self.n_rounds_ev), actions],
-        )
+        pass
 
     def obtain_action_dist_by_eval_policy(
         self, base_classifier_e: Optional[ClassifierMixin] = None, alpha_e: float = 1.0
@@ -310,24 +264,7 @@ class MultiClassToBanditReduction(BaseBanditDataset):
             `n_actions` is the number of actions.
 
         """
-        check_scalar(alpha_e, "alpha_e", float, min_val=0.0, max_val=1.0)
-        # train a base ML classifier
-        if base_classifier_e is None:
-            base_clf_e = clone(self.base_classifier_b)
-        else:
-            assert is_classifier(
-                base_classifier_e
-            ), "`base_classifier_e` must be a classifier"
-            base_clf_e = clone(base_classifier_e)
-        base_clf_e.fit(X=self.X_tr, y=self.y_tr)
-        preds = base_clf_e.predict(self.X_ev).astype(int)
-        # construct an evaluation policy
-        pi_e = np.zeros((self.n_rounds_ev, self.n_actions))
-        pi_e[:, :] = (1.0 - alpha_e) / self.n_actions
-        pi_e[np.arange(self.n_rounds_ev), preds] = (
-            alpha_e + (1.0 - alpha_e) / self.n_actions
-        )
-        return pi_e[:, :, np.newaxis]
+        pass
 
     def calc_ground_truth_policy_value(self, action_dist: np.ndarray) -> float:
         """Calculate the ground-truth policy value of the given action distribution.

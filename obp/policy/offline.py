@@ -51,7 +51,7 @@ class IPWLearner(BaseOfflinePolicyLearner):
 
     References
     ------------
-    Miroslav Dudík, Dumitru Erhan, John Langford, and Lihong Li.
+    Miroslav DudÃ­k, Dumitru Erhan, John Langford, and Lihong Li.
     "Doubly Robust Policy Evaluation and Optimization.", 2014.
 
     Damien Lefortier, Adith Swaminathan, Xiaotao Gu, Thorsten Joachims, and Maarten de Rijke.
@@ -285,18 +285,7 @@ class IPWLearner(BaseOfflinePolicyLearner):
             Ranking of actions sampled via the Gumbel softmax trick.
 
         """
-        check_array(array=context, name="context", expected_dim=2)
-        check_scalar(tau, name="tau", target_type=(int, float), min_val=0)
-
-        n = context.shape[0]
-        random_ = check_random_state(random_state)
-        sampled_ranking = np.zeros((n, self.n_actions, self.len_list))
-        scores = self.predict_score(context=context).mean(2) / tau
-        scores += random_.gumbel(size=scores.shape)
-        sampled_ranking_full = np.argsort(-scores, axis=1)
-        for p in np.arange(self.len_list):
-            sampled_ranking[np.arange(n), sampled_ranking_full[:, p], p] = 1
-        return sampled_ranking
+        pass
 
     def predict_proba(
         self,
@@ -556,18 +545,7 @@ class QLearner(BaseOfflinePolicyLearner):
             Ranking of actions sampled from the Plackett-Luce ranking distribution via the Gumbel softmax trick.
 
         """
-        check_array(array=context, name="context", expected_dim=2)
-        check_scalar(tau, name="tau", target_type=(int, float), min_val=0)
-
-        n = context.shape[0]
-        random_ = check_random_state(random_state)
-        sampled_action = np.zeros((n, self.n_actions, self.len_list))
-        scores = self.predict_score(context=context).mean(2) / tau
-        scores += random_.gumbel(size=scores.shape)
-        ranking = np.argsort(-scores, axis=1)
-        for p in np.arange(self.len_list):
-            sampled_action[np.arange(n), ranking[:, p], p] = 1
-        return sampled_action
+        pass
 
     def predict_proba(
         self,
@@ -1383,22 +1361,7 @@ class NNPolicyLearner(BaseOfflinePolicyLearner):
             Ranking of actions sampled from the Plackett-Luce ranking distribution via the Gumbel softmax trick.
 
         """
-        check_array(array=context, name="context", expected_dim=2)
-        check_scalar(tau, name="tau", target_type=(int, float), min_val=0)
-        if context.shape[1] != self.dim_context:
-            raise ValueError(
-                "Expected `context.shape[1] == self.dim_context`, but found it False"
-            )
-
-        n = context.shape[0]
-        random_ = check_random_state(random_state)
-        sampled_action = np.zeros((n, self.n_actions, self.len_list))
-        scores = self.predict_proba(context=context).mean(2) / tau
-        scores += random_.gumbel(size=scores.shape)
-        ranking = np.argsort(-scores, axis=1)
-        for p in np.arange(self.len_list):
-            sampled_action[np.arange(n), ranking[:, p], p] = 1
-        return sampled_action
+        pass
 
     def predict_proba(
         self,

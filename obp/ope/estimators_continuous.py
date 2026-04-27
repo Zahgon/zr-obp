@@ -155,12 +155,7 @@ class KernelizedInverseProbabilityWeighting(BaseContinuousOffPolicyEstimator):
             Estimated rewards for each observation.
 
         """
-        kernel_func = kernel_functions[self.kernel]
-        u = action_by_evaluation_policy - action_by_behavior_policy
-        u /= self.bandwidth
-        estimated_rewards = kernel_func(u) * reward / pscore
-        estimated_rewards /= self.bandwidth
-        return estimated_rewards
+        pass
 
     def estimate_policy_value(
         self,
@@ -193,26 +188,7 @@ class KernelizedInverseProbabilityWeighting(BaseContinuousOffPolicyEstimator):
             Estimated policy value of evaluation policy.
 
         """
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(
-            array=action_by_behavior_policy,
-            name="action_by_behavior_policy",
-            expected_dim=1,
-        )
-        check_array(array=pscore, name="pscore", expected_dim=1)
-        check_continuous_ope_inputs(
-            reward=reward,
-            action_by_behavior_policy=action_by_behavior_policy,
-            pscore=pscore,
-            action_by_evaluation_policy=action_by_evaluation_policy,
-        )
-
-        return self._estimate_round_rewards(
-            reward=reward,
-            action_by_behavior_policy=action_by_behavior_policy,
-            pscore=pscore,
-            action_by_evaluation_policy=action_by_evaluation_policy,
-        ).mean()
+        pass
 
     def estimate_interval(
         self,
@@ -257,33 +233,7 @@ class KernelizedInverseProbabilityWeighting(BaseContinuousOffPolicyEstimator):
             Dictionary storing the estimated mean and upper-lower confidence bounds.
 
         """
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(
-            array=action_by_behavior_policy,
-            name="action_by_behavior_policy",
-            expected_dim=1,
-        )
-        check_array(array=pscore, name="pscore", expected_dim=1)
-        check_continuous_ope_inputs(
-            reward=reward,
-            action_by_behavior_policy=action_by_behavior_policy,
-            pscore=pscore,
-            action_by_evaluation_policy=action_by_evaluation_policy,
-        )
-
-        estimated_round_rewards = self._estimate_round_rewards(
-            reward=reward,
-            action_by_behavior_policy=action_by_behavior_policy,
-            pscore=pscore,
-            action_by_evaluation_policy=action_by_evaluation_policy,
-        )
-
-        return estimate_confidence_interval_by_bootstrap(
-            samples=estimated_round_rewards,
-            alpha=alpha,
-            n_bootstrap_samples=n_bootstrap_samples,
-            random_state=random_state,
-        )
+        pass
 
 
 @dataclass
@@ -373,20 +323,7 @@ class KernelizedSelfNormalizedInverseProbabilityWeighting(
             Estimated rewards for each observation.
 
         """
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(
-            array=action_by_behavior_policy,
-            name="action_by_behavior_policy",
-            expected_dim=1,
-        )
-        check_array(array=pscore, name="pscore", expected_dim=1)
-
-        kernel_func = kernel_functions[self.kernel]
-        u = action_by_evaluation_policy - action_by_behavior_policy
-        u /= self.bandwidth
-        estimated_rewards = kernel_func(u) * reward / pscore
-        estimated_rewards /= (kernel_func(u) / pscore).mean()
-        return estimated_rewards
+        pass
 
     def estimate_policy_value(
         self,
@@ -419,26 +356,7 @@ class KernelizedSelfNormalizedInverseProbabilityWeighting(
             Estimated policy value of evaluation policy.
 
         """
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(
-            array=action_by_behavior_policy,
-            name="action_by_behavior_policy",
-            expected_dim=1,
-        )
-        check_array(array=pscore, name="pscore", expected_dim=1)
-        check_continuous_ope_inputs(
-            reward=reward,
-            action_by_behavior_policy=action_by_behavior_policy,
-            pscore=pscore,
-            action_by_evaluation_policy=action_by_evaluation_policy,
-        )
-
-        return self._estimate_round_rewards(
-            reward=reward,
-            action_by_behavior_policy=action_by_behavior_policy,
-            pscore=pscore,
-            action_by_evaluation_policy=action_by_evaluation_policy,
-        ).mean()
+        pass
 
     def estimate_interval(
         self,
@@ -483,33 +401,7 @@ class KernelizedSelfNormalizedInverseProbabilityWeighting(
             Dictionary storing the estimated mean and upper-lower confidence bounds.
 
         """
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(
-            array=action_by_behavior_policy,
-            name="action_by_behavior_policy",
-            expected_dim=1,
-        )
-        check_array(array=pscore, name="pscore", expected_dim=1)
-        check_continuous_ope_inputs(
-            reward=reward,
-            action_by_behavior_policy=action_by_behavior_policy,
-            pscore=pscore,
-            action_by_evaluation_policy=action_by_evaluation_policy,
-        )
-
-        estimated_round_rewards = self._estimate_round_rewards(
-            reward=reward,
-            action_by_behavior_policy=action_by_behavior_policy,
-            pscore=pscore,
-            action_by_evaluation_policy=action_by_evaluation_policy,
-        )
-
-        return estimate_confidence_interval_by_bootstrap(
-            samples=estimated_round_rewards,
-            alpha=alpha,
-            n_bootstrap_samples=n_bootstrap_samples,
-            random_state=random_state,
-        )
+        pass
 
 
 @dataclass
@@ -602,15 +494,7 @@ class KernelizedDoublyRobust(BaseContinuousOffPolicyEstimator):
             Estimated rewards for each observation.
 
         """
-        kernel_func = kernel_functions[self.kernel]
-        u = action_by_evaluation_policy - action_by_behavior_policy
-        u /= self.bandwidth
-        estimated_rewards = (
-            kernel_func(u) * (reward - estimated_rewards_by_reg_model) / pscore
-        )
-        estimated_rewards /= self.bandwidth
-        estimated_rewards += estimated_rewards_by_reg_model
-        return estimated_rewards
+        pass
 
     def estimate_policy_value(
         self,
@@ -647,33 +531,7 @@ class KernelizedDoublyRobust(BaseContinuousOffPolicyEstimator):
             Estimated policy value of evaluation policy.
 
         """
-        check_array(
-            array=estimated_rewards_by_reg_model,
-            name="estimated_rewards_by_reg_model",
-            expected_dim=1,
-        )
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(
-            array=action_by_behavior_policy,
-            name="action_by_behavior_policy",
-            expected_dim=1,
-        )
-        check_array(array=pscore, name="pscore", expected_dim=1)
-        check_continuous_ope_inputs(
-            reward=reward,
-            action_by_behavior_policy=action_by_behavior_policy,
-            pscore=pscore,
-            action_by_evaluation_policy=action_by_evaluation_policy,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-        )
-
-        return self._estimate_round_rewards(
-            reward=reward,
-            action_by_behavior_policy=action_by_behavior_policy,
-            pscore=pscore,
-            action_by_evaluation_policy=action_by_evaluation_policy,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-        ).mean()
+        pass
 
     def estimate_interval(
         self,
@@ -722,37 +580,4 @@ class KernelizedDoublyRobust(BaseContinuousOffPolicyEstimator):
             Dictionary storing the estimated mean and upper-lower confidence bounds.
 
         """
-        check_array(
-            array=estimated_rewards_by_reg_model,
-            name="estimated_rewards_by_reg_model",
-            expected_dim=1,
-        )
-        check_array(array=reward, name="reward", expected_dim=1)
-        check_array(
-            array=action_by_behavior_policy,
-            name="action_by_behavior_policy",
-            expected_dim=1,
-        )
-        check_array(array=pscore, name="pscore", expected_dim=1)
-        check_continuous_ope_inputs(
-            reward=reward,
-            action_by_behavior_policy=action_by_behavior_policy,
-            pscore=pscore,
-            action_by_evaluation_policy=action_by_evaluation_policy,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-        )
-
-        estimated_round_rewards = self._estimate_round_rewards(
-            reward=reward,
-            action_by_behavior_policy=action_by_behavior_policy,
-            pscore=pscore,
-            action_by_evaluation_policy=action_by_evaluation_policy,
-            estimated_rewards_by_reg_model=estimated_rewards_by_reg_model,
-        )
-
-        return estimate_confidence_interval_by_bootstrap(
-            samples=estimated_round_rewards,
-            alpha=alpha,
-            n_bootstrap_samples=n_bootstrap_samples,
-            random_state=random_state,
-        )
+        pass

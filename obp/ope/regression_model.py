@@ -269,66 +269,7 @@ class RegressionModel(BaseEstimator):
             Expected rewards of new data estimated by the regression model.
 
         """
-        check_bandit_feedback_inputs(
-            context=context,
-            action=action,
-            reward=reward,
-            pscore=pscore,
-            position=position,
-            action_context=self.action_context,
-        )
-        n_rounds = context.shape[0]
-
-        check_scalar(n_folds, "n_folds", int, min_val=1)
-        check_random_state(random_state)
-
-        if position is None or self.len_list == 1:
-            position = np.zeros_like(action)
-        else:
-            if position.max() >= self.len_list:
-                raise ValueError(
-                    f"`position` elements must be smaller than `len_list`, but the maximum value is {position.max()} (>= {self.len_list})"
-                )
-        if self.fitting_method in ["iw", "mrdr"]:
-            if not (isinstance(action_dist, np.ndarray) and action_dist.ndim == 3):
-                raise ValueError(
-                    "when `fitting_method` is either 'iw' or 'mrdr', `action_dist` (a 3-dimensional ndarray) must be given"
-                )
-            if action_dist.shape != (n_rounds, self.n_actions, self.len_list):
-                raise ValueError(
-                    f"shape of `action_dist` must be (n_rounds, n_actions, len_list)=({n_rounds, self.n_actions, self.len_list}), but is {action_dist.shape}"
-                )
-        if pscore is None:
-            pscore = np.ones_like(action) / self.n_actions
-
-        if n_folds == 1:
-            self.fit(
-                context=context,
-                action=action,
-                reward=reward,
-                pscore=pscore,
-                position=position,
-                action_dist=action_dist,
-            )
-            return self.predict(context=context)
-        else:
-            q_hat = np.zeros((n_rounds, self.n_actions, self.len_list))
-        kf = KFold(n_splits=n_folds, shuffle=True, random_state=random_state)
-        kf.get_n_splits(context)
-        for train_idx, test_idx in kf.split(context):
-            action_dist_tr = (
-                action_dist[train_idx] if action_dist is not None else action_dist
-            )
-            self.fit(
-                context=context[train_idx],
-                action=action[train_idx],
-                reward=reward[train_idx],
-                pscore=pscore[train_idx],
-                position=position[train_idx],
-                action_dist=action_dist_tr,
-            )
-            q_hat[test_idx, :, :] = self.predict(context=context[test_idx])
-        return q_hat
+        pass
 
     def _pre_process_for_reg_model(
         self,

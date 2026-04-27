@@ -55,16 +55,11 @@ class BaseContextFreePolicy(metaclass=ABCMeta):
     @property
     def policy_type(self) -> PolicyType:
         """Type of the bandit policy."""
-        return PolicyType.CONTEXT_FREE
+        pass
 
     def initialize(self) -> None:
         """Initialize Parameters."""
-        self.n_trial = 0
-        self.random_ = check_random_state(self.random_state)
-        self.action_counts = np.zeros(self.n_actions, dtype=int)
-        self.action_counts_temp = np.zeros(self.n_actions, dtype=int)
-        self.reward_counts_temp = np.zeros(self.n_actions)
-        self.reward_counts = np.zeros(self.n_actions)
+        pass
 
     @abstractmethod
     def select_action(self) -> np.ndarray:
@@ -122,15 +117,11 @@ class BaseContextualPolicy(metaclass=ABCMeta):
     @property
     def policy_type(self) -> PolicyType:
         """Type of the bandit policy."""
-        return PolicyType.CONTEXTUAL
+        pass
 
     def initialize(self) -> None:
         """Initialize policy parameters."""
-        self.n_trial = 0
-        self.random_ = check_random_state(self.random_state)
-        self.action_counts = np.zeros(self.n_actions, dtype=int)
-        self.reward_lists = [[] for _ in np.arange(self.n_actions)]
-        self.context_lists = [[] for _ in np.arange(self.n_actions)]
+        pass
 
     @abstractmethod
     def select_action(self, context: np.ndarray) -> np.ndarray:
@@ -169,7 +160,7 @@ class BaseOfflinePolicyLearner(metaclass=ABCMeta):
     @property
     def policy_type(self) -> PolicyType:
         """Type of the bandit policy."""
-        return PolicyType.OFFLINE
+        pass
 
     @abstractmethod
     def fit(
@@ -203,7 +194,7 @@ class BaseContinuousOfflinePolicyLearner(metaclass=ABCMeta):
     @property
     def policy_type(self) -> PolicyType:
         """Type of the bandit policy."""
-        return PolicyType.OFFLINE
+        pass
 
     @abstractmethod
     def fit(

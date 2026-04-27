@@ -57,15 +57,11 @@ class ExponentialDelaySampler:
 
         References
         ------------
-        Ktena, S.I., Tejani, A., Theis, L., Myana, P.K., Dilipkumar, D., Huszár, F., Yoo, S. and Shi, W.
+        Ktena, S.I., Tejani, A., Theis, L., Myana, P.K., Dilipkumar, D., HuszÃ¡r, F., Yoo, S. and Shi, W.
         "Addressing delayed feedback for continuous training with neural networks in CTR prediction." 2019.
 
         """
-        delays_per_round = np.ceil(
-            self.random_.exponential(scale=self.max_scale, size=n_rounds)
-        )
-
-        return np.tile(delays_per_round, (n_actions, 1)).T
+        pass
 
     def exponential_delay_function_expected_reward_weighted(
         self, expected_rewards: np.ndarray, **kwargs
@@ -86,11 +82,4 @@ class ExponentialDelaySampler:
          delay_rounds: array-like, shape (n_rounds, )
              Rounded up round delays representing the amount of rounds before the policy can observe the rewards.
         """
-        scale = self.min_scale + (
-            (1 - expected_rewards) * (self.max_scale - self.min_scale)
-        )
-        delays_per_round = np.ceil(
-            self.random_.exponential(scale=scale, size=expected_rewards.shape)
-        )
-
-        return delays_per_round
+        pass

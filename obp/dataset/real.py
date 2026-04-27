@@ -103,22 +103,22 @@ class OpenBanditDataset(BaseRealBanditDataset):
     @property
     def n_rounds(self) -> int:
         """Size of the logged bandit data."""
-        return self.data.shape[0]
+        pass
 
     @property
     def n_actions(self) -> int:
         """Number of actions."""
-        return int(self.action.max() + 1)
+        pass
 
     @property
     def dim_context(self) -> int:
         """Dimensions of context vectors."""
-        return self.context.shape[1]
+        pass
 
     @property
     def len_list(self) -> int:
         """Length of recommendation lists, slate size."""
-        return int(self.position.max() + 1)
+        pass
 
     @classmethod
     def calc_on_policy_policy_value_estimate(
@@ -160,30 +160,11 @@ class OpenBanditDataset(BaseRealBanditDataset):
             This is used as a ground-truth policy value in the evaluation of OPE estimators.
 
         """
-        bandit_feedback = cls(
-            behavior_policy=behavior_policy, campaign=campaign, data_path=data_path
-        ).obtain_batch_bandit_feedback(
-            test_size=test_size, is_timeseries_split=is_timeseries_split
-        )
-        if is_timeseries_split:
-            bandit_feedback_test = bandit_feedback[1]
-        else:
-            bandit_feedback_test = bandit_feedback
-        return bandit_feedback_test["reward"].mean()
+        pass
 
     def load_raw_data(self) -> None:
         """Load raw open bandit dataset."""
-        self.data = pd.read_csv(self.data_path / self.raw_data_file, index_col=0)
-        self.item_context = pd.read_csv(
-            self.data_path / "item_context.csv", index_col=0
-        )
-        self.data.sort_values("timestamp", inplace=True)
-        self.action = self.data["item_id"].values
-        self.position = (rankdata(self.data["position"].values, "dense") - 1).astype(
-            int
-        )
-        self.reward = self.data["click"].values
-        self.pscore = self.data["propensity_score"].values
+        pass
 
     def pre_process(self) -> None:
         """Preprocess raw open bandit dataset.
@@ -195,17 +176,7 @@ class OpenBanditDataset(BaseRealBanditDataset):
         see https://github.com/st-tech/zr-obp/blob/master/examples/examples_with_obd/custom_dataset.py for example.
 
         """
-        user_cols = self.data.columns.str.contains("user_feature")
-        self.context = pd.get_dummies(
-            self.data.loc[:, user_cols], drop_first=True
-        ).values
-        item_feature_0 = self.item_context["item_feature_0"].to_frame()
-        item_feature_cat = self.item_context.drop(
-            columns=["item_id", "item_feature_0"], axis=1
-        ).apply(LabelEncoder().fit_transform)
-        self.action_context = pd.concat(
-            objs=[item_feature_cat, item_feature_0], axis=1
-        ).values
+        pass
 
     def obtain_batch_bandit_feedback(
         self, test_size: float = 0.3, is_timeseries_split: bool = False
@@ -237,52 +208,7 @@ class OpenBanditDataset(BaseRealBanditDataset):
             - action_context: item-related context vectors
 
         """
-        if not isinstance(is_timeseries_split, bool):
-            raise TypeError(
-                f"`is_timeseries_split` must be a bool, but {type(is_timeseries_split)} is given"
-            )
-
-        if is_timeseries_split:
-            check_scalar(
-                test_size,
-                name="target_size",
-                target_type=(float),
-                min_val=0.0,
-                max_val=1.0,
-            )
-            n_rounds_train = np.int32(self.n_rounds * (1.0 - test_size))
-            bandit_feedback_train = dict(
-                n_rounds=n_rounds_train,
-                n_actions=self.n_actions,
-                action=self.action[:n_rounds_train],
-                position=self.position[:n_rounds_train],
-                reward=self.reward[:n_rounds_train],
-                pscore=self.pscore[:n_rounds_train],
-                context=self.context[:n_rounds_train],
-                action_context=self.action_context,
-            )
-            bandit_feedback_test = dict(
-                n_rounds=(self.n_rounds - n_rounds_train),
-                n_actions=self.n_actions,
-                action=self.action[n_rounds_train:],
-                position=self.position[n_rounds_train:],
-                reward=self.reward[n_rounds_train:],
-                pscore=self.pscore[n_rounds_train:],
-                context=self.context[n_rounds_train:],
-                action_context=self.action_context,
-            )
-            return bandit_feedback_train, bandit_feedback_test
-        else:
-            return dict(
-                n_rounds=self.n_rounds,
-                n_actions=self.n_actions,
-                action=self.action,
-                position=self.position,
-                reward=self.reward,
-                pscore=self.pscore,
-                context=self.context,
-                action_context=self.action_context,
-            )
+        pass
 
     def sample_bootstrap_bandit_feedback(
         self,
@@ -326,30 +252,4 @@ class OpenBanditDataset(BaseRealBanditDataset):
             - action_context: item-related context vectors
 
         """
-        if is_timeseries_split:
-            bandit_feedback = self.obtain_batch_bandit_feedback(
-                test_size=test_size, is_timeseries_split=is_timeseries_split
-            )[0]
-        else:
-            bandit_feedback = self.obtain_batch_bandit_feedback(
-                test_size=test_size, is_timeseries_split=is_timeseries_split
-            )
-        n_rounds = bandit_feedback["n_rounds"]
-        if sample_size is None:
-            sample_size = bandit_feedback["n_rounds"]
-        else:
-            check_scalar(
-                sample_size,
-                name="sample_size",
-                target_type=(int),
-                min_val=0,
-                max_val=n_rounds,
-            )
-        random_ = check_random_state(random_state)
-        bootstrap_idx = random_.choice(
-            np.arange(n_rounds), size=sample_size, replace=True
-        )
-        for key_ in ["action", "position", "reward", "pscore", "context"]:
-            bandit_feedback[key_] = bandit_feedback[key_][bootstrap_idx]
-        bandit_feedback["n_rounds"] = sample_size
-        return bandit_feedback
+        pass
